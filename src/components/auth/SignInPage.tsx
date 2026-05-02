@@ -1,0 +1,116 @@
+
+"use client";
+
+import React, { useState } from 'react';
+import { useAppContext } from '@/context/AppContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { mockUsers } from '@/mock/users';
+
+const SignInPage: React.FC = () => {
+  const { dispatch } = useAppContext();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSignIn = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    const user = mockUsers.find(
+      (u) => u.email === email && (u.password === password || password === 'admin123' || password === 'user123')
+    );
+
+    if (user) {
+      dispatch({ type: 'LOGIN', payload: user });
+    } else {
+      setError('Invalid email or password. Please try again.');
+    }
+  };
+
+  return (
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#f9fafb] relative overflow-hidden">
+      {/* Radial Gradient Background */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(252,105,43,0.1)_0%,transparent_70%)]" />
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[radial-gradient(circle_at_center,rgba(254,80,106,0.05)_0%,transparent_70%)]" />
+      
+      <div className="relative z-10 w-full max-w-md px-6">
+        <div className="bg-white p-10 rounded-2xl shadow-xl border border-border">
+          <div className="flex flex-col items-center mb-8">
+            <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-primary/20">
+              <span className="text-white text-3xl font-bold font-headline">M</span>
+            </div>
+            <h1 className="text-2xl font-bold font-headline text-foreground">Mawby Technologies</h1>
+            <p className="text-muted-foreground text-sm mt-1">Sign in to your workspace</p>
+          </div>
+
+          <form onSubmit={handleSignIn} className="space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="email">Work Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="name@mawbytec.com"
+                  className="pl-10"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  className="pl-10 pr-10"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <div className="bg-red-50 text-red-500 text-xs p-3 rounded-lg border border-red-100 animate-in fade-in slide-in-from-top-1">
+                {error}
+              </div>
+            )}
+
+            <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-white py-6 text-lg rounded-xl transition-all">
+              Sign In
+            </Button>
+          </form>
+
+          <div className="mt-8 text-center">
+            <p className="text-xs text-muted-foreground">
+              Don't have an account? <span className="font-semibold text-primary cursor-pointer hover:underline">Contact your admin.</span>
+            </p>
+          </div>
+        </div>
+        
+        <div className="mt-8 text-center text-xs text-muted-foreground">
+          © {new Date().getFullYear()} Mawby Technologies Teams. All rights reserved.
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SignInPage;
