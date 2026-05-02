@@ -45,7 +45,10 @@ type AppAction =
   | { type: 'LOGIN'; payload: User }
   | { type: 'LOGOUT' }
   | { type: 'CREATE_USER'; payload: User }
+  | { type: 'UPDATE_USER'; payload: User }
+  | { type: 'DELETE_USER'; payload: string }
   | { type: 'CREATE_GROUP'; payload: Group }
+  | { type: 'UPDATE_GROUP'; payload: Group }
   | { type: 'SEND_MESSAGE'; payload: { conversationId: string; message: Message } }
   | { type: 'SET_ACTIVE_CONVERSATION'; payload: ActiveConversation | null }
   | { type: 'SET_SEARCH_QUERY'; payload: string }
@@ -82,8 +85,20 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       return { ...initialState };
     case 'CREATE_USER':
       return { ...state, users: [...state.users, action.payload] };
+    case 'UPDATE_USER':
+      const updatedUsers = state.users.map(u => u.id === action.payload.id ? action.payload : u);
+      const isCurrent = state.currentUser?.id === action.payload.id;
+      return { 
+        ...state, 
+        users: updatedUsers,
+        currentUser: isCurrent ? action.payload : state.currentUser
+      };
+    case 'DELETE_USER':
+      return { ...state, users: state.users.filter(u => u.id !== action.payload) };
     case 'CREATE_GROUP':
       return { ...state, groups: [...state.groups, action.payload] };
+    case 'UPDATE_GROUP':
+      return { ...state, groups: state.groups.map(g => g.id === action.payload.id ? action.payload : g) };
     case 'SEND_MESSAGE': {
       const { conversationId, message } = action.payload;
       const currentMessages = state.messages[conversationId] || [];

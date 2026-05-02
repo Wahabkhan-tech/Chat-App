@@ -17,10 +17,29 @@ import { cn } from '@/lib/utils';
 const SettingsPage: React.FC = () => {
   const { state, dispatch } = useAppContext();
   const [isSaving, setIsSaving] = useState(false);
+  
+  const [profileData, setProfileData] = useState({
+    name: state.currentUser?.name || '',
+    department: state.currentUser?.department || '',
+    title: 'Senior Engineer',
+  });
 
   const handleSave = () => {
     setIsSaving(true);
+    
+    // Simulate API call
     setTimeout(() => {
+      if (state.currentUser) {
+        dispatch({
+          type: 'UPDATE_USER',
+          payload: {
+            ...state.currentUser,
+            name: profileData.name,
+            department: profileData.department,
+          }
+        });
+      }
+      
       setIsSaving(false);
       toast({
         title: "Settings Saved",
@@ -34,7 +53,7 @@ const SettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-[#f9fafb] dark:bg-background p-8 overflow-y-auto scrollbar-hide">
+    <div className="flex-1 bg-background p-8 overflow-y-auto scrollbar-hide">
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-bold font-headline text-foreground">Workspace Settings</h1>
@@ -42,7 +61,7 @@ const SettingsPage: React.FC = () => {
         </div>
 
         <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="bg-white dark:bg-card border p-1 rounded-xl h-auto">
+          <TabsList className="bg-card border p-1 rounded-xl h-auto">
             <TabsTrigger value="profile" className="gap-2 px-6 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">
               <User className="h-4 w-4" />
               <span>Profile</span>
@@ -62,7 +81,7 @@ const SettingsPage: React.FC = () => {
           </TabsList>
 
           <TabsContent value="profile" className="space-y-6">
-            <div className="bg-white dark:bg-card rounded-2xl border shadow-sm p-6">
+            <div className="bg-card rounded-2xl border shadow-sm p-6">
               <div className="flex items-center gap-6 mb-8">
                 <Avatar name={state.currentUser?.name || ''} src={state.currentUser?.avatar} size="xl" />
                 <div>
@@ -78,26 +97,38 @@ const SettingsPage: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label>Full Name</Label>
-                  <Input defaultValue={state.currentUser?.name} className="rounded-xl border-muted bg-muted/20 dark:bg-muted/5" />
+                  <Input 
+                    value={profileData.name} 
+                    onChange={(e) => setProfileData({...profileData, name: e.target.value})}
+                    className="rounded-xl border-border bg-muted/20" 
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Email Address</Label>
-                  <Input defaultValue={state.currentUser?.email} disabled className="rounded-xl bg-muted/50 border-none" />
+                  <Input value={state.currentUser?.email} disabled className="rounded-xl bg-muted/50 border-none" />
                 </div>
                 <div className="space-y-2">
                   <Label>Department</Label>
-                  <Input defaultValue={state.currentUser?.department} className="rounded-xl border-muted bg-muted/20 dark:bg-muted/5" />
+                  <Input 
+                    value={profileData.department} 
+                    onChange={(e) => setProfileData({...profileData, department: e.target.value})}
+                    className="rounded-xl border-border bg-muted/20" 
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Title</Label>
-                  <Input defaultValue="Senior Engineer" className="rounded-xl border-muted bg-muted/20 dark:bg-muted/5" />
+                  <Input 
+                    value={profileData.title} 
+                    onChange={(e) => setProfileData({...profileData, title: e.target.value})}
+                    className="rounded-xl border-border bg-muted/20" 
+                  />
                 </div>
               </div>
             </div>
           </TabsContent>
 
           <TabsContent value="notifications" className="space-y-6">
-            <div className="bg-white dark:bg-card rounded-2xl border shadow-sm p-6 space-y-6">
+            <div className="bg-card rounded-2xl border shadow-sm p-6 space-y-6">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <h3 className="text-sm font-bold">Desktop Notifications</h3>
@@ -125,7 +156,7 @@ const SettingsPage: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="appearance" className="space-y-6">
-            <div className="bg-white dark:bg-card rounded-2xl border shadow-sm p-6">
+            <div className="bg-card rounded-2xl border shadow-sm p-6">
               <h3 className="text-lg font-bold mb-6">Theme Preference</h3>
               <div className="grid grid-cols-3 gap-4">
                 <div 
@@ -174,7 +205,7 @@ const SettingsPage: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="security" className="space-y-6">
-            <div className="bg-white dark:bg-card rounded-2xl border shadow-sm p-6 space-y-6">
+            <div className="bg-card rounded-2xl border shadow-sm p-6 space-y-6">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <h3 className="text-sm font-bold">Two-Factor Authentication</h3>
@@ -208,11 +239,11 @@ const SettingsPage: React.FC = () => {
           </div>
         </Tabs>
 
-        <div className="mt-12 p-6 bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/20 rounded-2xl flex items-start gap-4">
-          <HelpCircle className="h-6 w-6 text-blue-500 shrink-0 mt-0.5" />
+        <div className="mt-12 p-6 bg-primary/5 border border-primary/10 rounded-2xl flex items-start gap-4">
+          <HelpCircle className="h-6 w-6 text-primary shrink-0 mt-0.5" />
           <div>
-            <h4 className="text-sm font-bold text-blue-900 dark:text-blue-300">Need help?</h4>
-            <p className="text-xs text-blue-700 dark:text-blue-400 mt-1 leading-relaxed">
+            <h4 className="text-sm font-bold text-foreground">Need help?</h4>
+            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
               If you have questions about organization settings, please contact IT at <span className="font-bold underline">support@mawbytec.com</span>.
             </p>
           </div>

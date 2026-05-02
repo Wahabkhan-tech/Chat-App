@@ -1,6 +1,7 @@
+
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import KPICard from '../ui/KPICard';
 import { Users, Shield, MessageCircle, Activity, UserPlus, Users2, MoreVertical, Edit2, Trash2, ExternalLink } from 'lucide-react';
@@ -9,6 +10,19 @@ import Avatar from '../ui/Avatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { User } from '@/mock/users';
+import { toast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import EditUserModal from '../modals/EditUserModal';
 
 interface AdminDashboardProps {
   onCreateUser: () => void;
@@ -16,12 +30,25 @@ interface AdminDashboardProps {
 }
 
 const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateGroup }) => {
-  const { state } = useAppContext();
+  const { state, dispatch } = useAppContext();
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
+  const [userToEdit, setUserToEdit] = useState<User | null>(null);
 
   const totalUsers = state.users.length;
   const totalAdmins = state.users.filter(u => u.role === 'admin').length;
   const onlineUsers = state.users.filter(u => u.status === 'online').length;
   const totalGroups = state.groups.length;
+
+  const handleDeleteUser = () => {
+    if (userToDelete) {
+      dispatch({ type: 'DELETE_USER', payload: userToDelete.id });
+      toast({
+        title: "User Deactivated",
+        description: `${userToDelete.name} has been removed from the workspace.`,
+      });
+      setUserToDelete(null);
+    }
+  };
 
   return (
     <div className="flex-1 overflow-y-auto bg-background p-8 scrollbar-hide">
@@ -56,13 +83,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
           <div className="lg:col-span-2 bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
             <div className="p-6 border-b border-border flex justify-between items-center">
               <h2 className="text-lg font-bold font-headline text-foreground">Team Directory</h2>
-              <div className="flex gap-2">
-                <input 
-                  type="text" 
-                  placeholder="Filter users..." 
-                  className="text-xs px-3 py-1.5 bg-muted/50 dark:bg-muted/20 border-none rounded-lg outline-none focus:ring-1 focus:ring-primary text-foreground" 
-                />
-              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full">
@@ -72,7 +92,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
                     <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Department</th>
                     <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Role</th>
                     <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Status</th>
-                    <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Actions</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-wider text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -99,14 +119,18 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
                           <span className="text-xs text-foreground capitalize">{user.status}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <button className="p-1.5 hover:bg-muted rounded-lg transition-all"><MoreVertical className="h-4 w-4 text-muted-foreground" /></button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="bg-card border-border">
-                            <DropdownMenuItem className="gap-2 focus:bg-muted"><Edit2 className="h-3.5 w-3.5" /> Edit Profile</DropdownMenuItem>
-                            <DropdownMenuItem className="gap-2 text-destructive focus:bg-destructive/10"><Trash2 className="h-3.5 w-3.5" /> Deactivate</DropdownMenuItem>
+                            <DropdownMenuItem className="gap-2 focus:bg-muted" onClick={() => setUserToEdit(user)}>
+                              <Edit2 className="h-3.5 w-3.5" /> Edit Profile
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="gap-2 text-destructive focus:bg-destructive/10" onClick={() => setUserToDelete(user)}>
+                              <Trash2 className="h-3.5 w-3.5" /> Deactivate
+                            </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </td>
@@ -146,6 +170,31 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
           </div>
         </div>
       </div>
+
+      {/* Confirmation Dialog */}
+      <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will deactivate {userToDelete?.name}'s account. They will no longer be able to access the workspace.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleDeleteUser}>
+              Deactivate User
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Edit User Modal */}
+      <EditUserModal 
+        user={userToEdit} 
+        open={!!userToEdit} 
+        onOpenChange={(open) => !open && setUserToEdit(null)} 
+      />
     </div>
   );
 };
