@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Eye, EyeOff, Lock, Mail, Info } from 'lucide-react';
 import { mockUsers } from '@/mock/users';
+import Image from 'next/image';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const SignInPage: React.FC = () => {
   const { dispatch } = useAppContext();
@@ -15,6 +17,8 @@ const SignInPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const logoImage = PlaceHolderImages.find(img => img.id === 'app-logo');
 
   const handleSignIn = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,8 +54,16 @@ const SignInPage: React.FC = () => {
       <div className="relative z-10 w-full max-w-md px-6">
         <div className="bg-white p-10 rounded-2xl shadow-xl border border-border">
           <div className="flex flex-col items-center mb-8">
-            <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-primary/20">
-              <span className="text-white text-3xl font-bold font-headline">M</span>
+            <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-primary/20 relative overflow-hidden">
+              {logoImage && (
+                <Image 
+                  src={logoImage.imageUrl} 
+                  alt="Mawby Logo" 
+                  fill 
+                  className="object-cover" 
+                  data-ai-hint={logoImage.imageHint}
+                />
+              )}
             </div>
             <h1 className="text-2xl font-bold font-headline text-foreground">Mawby Technologies</h1>
             <p className="text-muted-foreground text-sm mt-1">Sign in to your workspace</p>

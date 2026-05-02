@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -9,6 +10,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { AppView } from './AppShell';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
+import Image from 'next/image';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 interface SidebarProps {
   onViewChange: (view: AppView) => void;
@@ -20,6 +23,8 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
   const { state, dispatch } = useAppContext();
   const [activeTab, setActiveTab] = useState<'dm' | 'groups'>('dm');
   const [sidebarSearch, setSidebarSearch] = useState('');
+
+  const logoImage = PlaceHolderImages.find(img => img.id === 'app-logo');
 
   const filteredUsers = state.users.filter(u => 
     u.id !== state.currentUser?.id && 
@@ -43,11 +48,19 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
         {/* Header */}
         <div className="p-4 border-b">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center shadow-lg shadow-primary/20">
-              <span className="text-white font-bold text-sm">M</span>
+            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center shadow-lg shadow-primary/20 relative overflow-hidden shrink-0">
+              {logoImage && (
+                <Image 
+                  src={logoImage.imageUrl} 
+                  alt="M" 
+                  fill 
+                  className="object-cover"
+                  data-ai-hint={logoImage.imageHint}
+                />
+              )}
             </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-sm font-headline">Mawby Teams</span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-sm font-headline truncate">Mawby Teams</span>
               {state.currentUser?.role === 'admin' && (
                 <Badge variant="default" className="w-fit text-[10px] h-4 bg-primary px-1">ADMIN</Badge>
               )}
@@ -158,7 +171,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
                       : 'hover:bg-muted border border-transparent'
                   )}
                 >
-                  <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center shrink-0 shadow-sm">
+                  <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
                     <span className="text-white font-bold">{group.name[0]}</span>
                   </div>
                   <div className="flex-1 text-left min-w-0">

@@ -42,6 +42,12 @@
       "description": "Nadia Farooq Avatar",
       "imageUrl": "https://picsum.photos/seed/u6/150/150",
       "imageHint": "woman portrait"
+    },
+    {
+      "id": "app-logo",
+      "description": "Mawby Technologies Logo",
+      "imageUrl": "https://picsum.photos/seed/mawby-logo/150/150",
+      "imageHint": "logo letter m"
     }
   ]
 }
