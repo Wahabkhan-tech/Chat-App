@@ -3,13 +3,14 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { Search, Info, Paperclip, Send, Smile, PaperclipIcon, X, FileIcon, UserCircle, Users } from 'lucide-react';
+import { Search, Info, Paperclip, Send, Smile, X, File as FileIcon, UserCircle, Users } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import MessageBubble from './MessageBubble';
 import { Message } from '@/mock/messages';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 const ChatArea: React.FC = () => {
   const { state, dispatch } = useAppContext();
@@ -112,7 +113,7 @@ const ChatArea: React.FC = () => {
         </div>
         <div className="flex items-center gap-1">
           <button className="p-2 hover:bg-muted rounded-full transition-all text-muted-foreground"><Search className="h-4 w-4" /></button>
-          <button className="p-2 hover:bg-muted rounded-full transition-all text-muted-foreground"><PaperclipIcon className="h-4 w-4" /></button>
+          <button className="p-2 hover:bg-muted rounded-full transition-all text-muted-foreground"><Paperclip className="h-4 w-4" /></button>
           <button 
             onClick={() => dispatch({ type: 'TOGGLE_RIGHT_PANEL' })}
             className={cn('p-2 rounded-full transition-all', state.rightPanelOpen ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground')}

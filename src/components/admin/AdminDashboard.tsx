@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import Avatar from '../ui/Avatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 
 interface AdminDashboardProps {
   onCreateUser: () => void;

@@ -7,6 +7,7 @@ import { Bell, Search, UserPlus, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Avatar from '../ui/Avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 
 interface TopBarProps {
   onCreateUser: () => void;
