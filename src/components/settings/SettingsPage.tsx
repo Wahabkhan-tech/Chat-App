@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -11,9 +12,10 @@ import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
 import Avatar from '../ui/Avatar';
+import { cn } from '@/lib/utils';
 
 const SettingsPage: React.FC = () => {
-  const { state } = useAppContext();
+  const { state, dispatch } = useAppContext();
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = () => {
@@ -27,8 +29,12 @@ const SettingsPage: React.FC = () => {
     }, 1200);
   };
 
+  const handleThemeChange = (theme: 'light' | 'dark' | 'system') => {
+    dispatch({ type: 'SET_THEME', payload: theme });
+  };
+
   return (
-    <div className="flex-1 bg-[#f9fafb] p-8 overflow-y-auto scrollbar-hide">
+    <div className="flex-1 bg-[#f9fafb] dark:bg-background p-8 overflow-y-auto scrollbar-hide">
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-bold font-headline text-foreground">Workspace Settings</h1>
@@ -36,7 +42,7 @@ const SettingsPage: React.FC = () => {
         </div>
 
         <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="bg-white border p-1 rounded-xl h-auto">
+          <TabsList className="bg-white dark:bg-card border p-1 rounded-xl h-auto">
             <TabsTrigger value="profile" className="gap-2 px-6 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-white">
               <User className="h-4 w-4" />
               <span>Profile</span>
@@ -56,12 +62,12 @@ const SettingsPage: React.FC = () => {
           </TabsList>
 
           <TabsContent value="profile" className="space-y-6">
-            <div className="bg-white rounded-2xl border shadow-sm p-6">
+            <div className="bg-white dark:bg-card rounded-2xl border shadow-sm p-6">
               <div className="flex items-center gap-6 mb-8">
                 <Avatar name={state.currentUser?.name || ''} src={state.currentUser?.avatar} size="xl" />
                 <div>
                   <h3 className="text-lg font-bold">Profile Picture</h3>
-                  <p className="text-sm text-muted-foreground mb-4">Upload a high-resolution photo for your team to recognize you.</p>
+                  <p className="text-sm text-muted-foreground mb-4">Upload a photo for your team to recognize you.</p>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" className="rounded-lg">Change Photo</Button>
                     <Button variant="ghost" size="sm" className="text-destructive rounded-lg">Remove</Button>
@@ -72,7 +78,7 @@ const SettingsPage: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label>Full Name</Label>
-                  <Input defaultValue={state.currentUser?.name} className="rounded-xl border-muted bg-muted/20" />
+                  <Input defaultValue={state.currentUser?.name} className="rounded-xl border-muted bg-muted/20 dark:bg-muted/5" />
                 </div>
                 <div className="space-y-2">
                   <Label>Email Address</Label>
@@ -80,22 +86,22 @@ const SettingsPage: React.FC = () => {
                 </div>
                 <div className="space-y-2">
                   <Label>Department</Label>
-                  <Input defaultValue={state.currentUser?.department} className="rounded-xl border-muted bg-muted/20" />
+                  <Input defaultValue={state.currentUser?.department} className="rounded-xl border-muted bg-muted/20 dark:bg-muted/5" />
                 </div>
                 <div className="space-y-2">
                   <Label>Title</Label>
-                  <Input defaultValue="Senior Engineer" className="rounded-xl border-muted bg-muted/20" />
+                  <Input defaultValue="Senior Engineer" className="rounded-xl border-muted bg-muted/20 dark:bg-muted/5" />
                 </div>
               </div>
             </div>
           </TabsContent>
 
           <TabsContent value="notifications" className="space-y-6">
-            <div className="bg-white rounded-2xl border shadow-sm p-6 space-y-6">
+            <div className="bg-white dark:bg-card rounded-2xl border shadow-sm p-6 space-y-6">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <h3 className="text-sm font-bold">Desktop Notifications</h3>
-                  <p className="text-xs text-muted-foreground">Receive push notifications for new messages on your desktop.</p>
+                  <p className="text-xs text-muted-foreground">Receive push notifications for new messages.</p>
                 </div>
                 <Switch defaultChecked />
               </div>
@@ -103,7 +109,7 @@ const SettingsPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <h3 className="text-sm font-bold">Email Summaries</h3>
-                  <p className="text-xs text-muted-foreground">Receive a daily digest of missed messages and activity.</p>
+                  <p className="text-xs text-muted-foreground">Receive a daily digest of missed messages.</p>
                 </div>
                 <Switch />
               </div>
@@ -111,7 +117,7 @@ const SettingsPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <h3 className="text-sm font-bold">Sound Effects</h3>
-                  <p className="text-xs text-muted-foreground">Play a subtle sound when a message is received.</p>
+                  <p className="text-xs text-muted-foreground">Play a subtle sound for new messages.</p>
                 </div>
                 <Switch defaultChecked />
               </div>
@@ -119,26 +125,44 @@ const SettingsPage: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="appearance" className="space-y-6">
-            <div className="bg-white rounded-2xl border shadow-sm p-6">
+            <div className="bg-white dark:bg-card rounded-2xl border shadow-sm p-6">
               <h3 className="text-lg font-bold mb-6">Theme Preference</h3>
               <div className="grid grid-cols-3 gap-4">
-                <div className="p-4 border rounded-2xl flex flex-col items-center gap-3 cursor-pointer hover:border-primary transition-all border-primary bg-primary/5">
-                  <Sun className="h-6 w-6 text-primary" />
+                <div 
+                  onClick={() => handleThemeChange('light')}
+                  className={cn(
+                    "p-4 border rounded-2xl flex flex-col items-center gap-3 cursor-pointer transition-all",
+                    state.theme === 'light' ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:border-primary border-border"
+                  )}
+                >
+                  <Sun className={cn("h-6 w-6", state.theme === 'light' ? "text-primary" : "text-muted-foreground")} />
                   <span className="text-xs font-bold uppercase tracking-wider">Light</span>
                 </div>
-                <div className="p-4 border rounded-2xl flex flex-col items-center gap-3 cursor-pointer hover:border-primary transition-all">
-                  <Moon className="h-6 w-6 text-muted-foreground" />
+                <div 
+                  onClick={() => handleThemeChange('dark')}
+                  className={cn(
+                    "p-4 border rounded-2xl flex flex-col items-center gap-3 cursor-pointer transition-all",
+                    state.theme === 'dark' ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:border-primary border-border"
+                  )}
+                >
+                  <Moon className={cn("h-6 w-6", state.theme === 'dark' ? "text-primary" : "text-muted-foreground")} />
                   <span className="text-xs font-bold uppercase tracking-wider">Dark</span>
                 </div>
-                <div className="p-4 border rounded-2xl flex flex-col items-center gap-3 cursor-pointer hover:border-primary transition-all">
-                  <Monitor className="h-6 w-6 text-muted-foreground" />
+                <div 
+                  onClick={() => handleThemeChange('system')}
+                  className={cn(
+                    "p-4 border rounded-2xl flex flex-col items-center gap-3 cursor-pointer transition-all",
+                    state.theme === 'system' ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:border-primary border-border"
+                  )}
+                >
+                  <Monitor className={cn("h-6 w-6", state.theme === 'system' ? "text-primary" : "text-muted-foreground")} />
                   <span className="text-xs font-bold uppercase tracking-wider">System</span>
                 </div>
               </div>
 
               <div className="mt-10 space-y-4">
                 <h3 className="text-lg font-bold">Localization</h3>
-                <div className="flex items-center justify-between p-4 bg-muted/30 rounded-2xl">
+                <div className="flex items-center justify-between p-4 bg-muted/30 dark:bg-muted/5 rounded-2xl">
                    <div className="flex items-center gap-3">
                      <Globe className="h-5 w-5 text-muted-foreground" />
                      <span className="text-sm font-medium">Workspace Language</span>
@@ -150,7 +174,7 @@ const SettingsPage: React.FC = () => {
           </TabsContent>
 
           <TabsContent value="security" className="space-y-6">
-            <div className="bg-white rounded-2xl border shadow-sm p-6 space-y-6">
+            <div className="bg-white dark:bg-card rounded-2xl border shadow-sm p-6 space-y-6">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <h3 className="text-sm font-bold">Two-Factor Authentication</h3>
@@ -184,12 +208,12 @@ const SettingsPage: React.FC = () => {
           </div>
         </Tabs>
 
-        <div className="mt-12 p-6 bg-blue-50 border border-blue-100 rounded-2xl flex items-start gap-4">
+        <div className="mt-12 p-6 bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/20 rounded-2xl flex items-start gap-4">
           <HelpCircle className="h-6 w-6 text-blue-500 shrink-0 mt-0.5" />
           <div>
-            <h4 className="text-sm font-bold text-blue-900">Need help with your workspace?</h4>
-            <p className="text-xs text-blue-700 mt-1 leading-relaxed">
-              If you have questions about your account permissions or organization settings, please contact the IT Helpdesk at <span className="font-bold underline">support@mawbytec.com</span>.
+            <h4 className="text-sm font-bold text-blue-900 dark:text-blue-300">Need help?</h4>
+            <p className="text-xs text-blue-700 dark:text-blue-400 mt-1 leading-relaxed">
+              If you have questions about organization settings, please contact IT at <span className="font-bold underline">support@mawbytec.com</span>.
             </p>
           </div>
         </div>

@@ -1,13 +1,14 @@
 
 "use client";
 
-import React, { createContext, useContext, useReducer, ReactNode } from 'react';
+import React, { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
 import { User, mockUsers, UserStatus } from '@/mock/users';
 import { Group, mockGroups } from '@/mock/groups';
 import { Message, mockMessages } from '@/mock/messages';
 import { SharedFile, mockFiles } from '@/mock/files';
 
 export type ConversationType = 'dm' | 'group';
+export type ThemePreference = 'light' | 'dark' | 'system';
 
 export interface ActiveConversation {
   type: ConversationType;
@@ -35,6 +36,7 @@ interface AppState {
   searchQuery: string;
   rightPanelOpen: boolean;
   notifications: AppNotification[];
+  theme: ThemePreference;
 }
 
 type AppAction =
@@ -48,7 +50,8 @@ type AppAction =
   | { type: 'TOGGLE_RIGHT_PANEL'; payload?: boolean }
   | { type: 'MARK_NOTIFICATIONS_READ' }
   | { type: 'UPDATE_USER_STATUS'; payload: { userId: string; status: UserStatus } }
-  | { type: 'ADD_NOTIFICATION'; payload: AppNotification };
+  | { type: 'ADD_NOTIFICATION'; payload: AppNotification }
+  | { type: 'SET_THEME'; payload: ThemePreference };
 
 const initialState: AppState = {
   currentUser: null,
@@ -61,6 +64,7 @@ const initialState: AppState = {
   searchQuery: '',
   rightPanelOpen: false,
   notifications: [],
+  theme: 'light',
 };
 
 const appReducer = (state: AppState, action: AppAction): AppState => {
@@ -107,6 +111,8 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         notifications: [action.payload, ...state.notifications].slice(0, 50),
       };
+    case 'SET_THEME':
+      return { ...state, theme: action.payload };
     default:
       return state;
   }
@@ -119,6 +125,19 @@ const AppContext = createContext<{
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(appReducer, initialState);
+
+  useEffect(() => {
+    const root = window.document.documentElement;
+    root.classList.remove('light', 'dark');
+
+    if (state.theme === 'system') {
+      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      root.classList.add(systemTheme);
+    } else {
+      root.classList.add(state.theme);
+    }
+  }, [state.theme]);
+
   return <AppContext.Provider value={{ state, dispatch }}>{children}</AppContext.Provider>;
 };
 
