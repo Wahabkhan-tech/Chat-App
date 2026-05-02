@@ -25,6 +25,21 @@ const TopBar: React.FC<TopBarProps> = ({ onCreateUser }) => {
     groups: state.groups.filter(g => g.name.toLowerCase().includes(globalSearch.toLowerCase())),
   } : null;
 
+  const handleSelectResult = (type: 'dm' | 'group', item: any) => {
+    let id = item.id;
+    if (type === 'dm') {
+      id = [state.currentUser?.id, item.id].sort().join('_');
+    }
+    
+    dispatch({ 
+      type: 'SET_ACTIVE_CONVERSATION', 
+      payload: { type, id, name: item.name, avatar: item.avatar || null } 
+    });
+    
+    setGlobalSearch('');
+    setShowSearchResults(false);
+  };
+
   return (
     <div className="h-14 border-b bg-card text-card-foreground flex items-center justify-between px-6 shrink-0 relative z-50">
       {/* Global Search Bar */}
@@ -45,7 +60,10 @@ const TopBar: React.FC<TopBarProps> = ({ onCreateUser }) => {
           {globalSearch && (
             <button 
               className="absolute right-3 top-1/2 -translate-y-1/2"
-              onClick={() => setGlobalSearch('')}
+              onClick={() => {
+                setGlobalSearch('');
+                setShowSearchResults(false);
+              }}
             >
               <X className="h-4 w-4 text-muted-foreground" />
             </button>
@@ -56,30 +74,25 @@ const TopBar: React.FC<TopBarProps> = ({ onCreateUser }) => {
         {showSearchResults && searchResults && (globalSearch.length > 0) && (
           <div className="absolute top-full left-0 w-full mt-2 bg-card text-card-foreground rounded-xl shadow-2xl border border-border p-4 max-h-[400px] overflow-y-auto animate-in fade-in slide-in-from-top-2">
             {searchResults.people.length === 0 && searchResults.groups.length === 0 ? (
-              <p className="text-center py-4 text-muted-foreground text-sm">No results found for "{globalSearch}"</p>
+              <div className="text-center py-6">
+                <p className="text-muted-foreground text-sm font-medium">No results found for "{globalSearch}"</p>
+              </div>
             ) : (
               <div className="space-y-4">
                 {searchResults.people.length > 0 && (
                   <div>
-                    <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2">People</h4>
+                    <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2 px-2">People</h4>
                     <div className="space-y-1">
                       {searchResults.people.map(u => (
                         <div 
                           key={u.id} 
-                          className="flex items-center gap-3 p-2 hover:bg-muted rounded-lg cursor-pointer"
-                          onClick={() => {
-                            dispatch({ 
-                              type: 'SET_ACTIVE_CONVERSATION', 
-                              payload: { type: 'dm', id: [state.currentUser?.id, u.id].sort().join('_'), name: u.name, avatar: u.avatar } 
-                            });
-                            setShowSearchResults(false);
-                            setGlobalSearch('');
-                          }}
+                          className="flex items-center gap-3 p-2 hover:bg-muted rounded-lg cursor-pointer transition-colors"
+                          onClick={() => handleSelectResult('dm', u)}
                         >
                           <Avatar name={u.name} src={u.avatar} size="sm" status={u.status} showStatus />
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold truncate">{u.name}</p>
-                            <p className="text-xs text-muted-foreground truncate">{u.department}</p>
+                            <p className="text-sm font-semibold truncate text-foreground">{u.name}</p>
+                            <p className="text-[10px] text-muted-foreground uppercase">{u.department}</p>
                           </div>
                         </div>
                       ))}
@@ -88,27 +101,20 @@ const TopBar: React.FC<TopBarProps> = ({ onCreateUser }) => {
                 )}
                 {searchResults.groups.length > 0 && (
                   <div>
-                    <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Groups</h4>
+                    <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2 px-2">Groups</h4>
                     <div className="space-y-1">
                       {searchResults.groups.map(g => (
                         <div 
                           key={g.id} 
-                          className="flex items-center gap-3 p-2 hover:bg-muted rounded-lg cursor-pointer"
-                          onClick={() => {
-                            dispatch({ 
-                              type: 'SET_ACTIVE_CONVERSATION', 
-                              payload: { type: 'group', id: g.id, name: g.name, avatar: g.avatar } 
-                            });
-                            setShowSearchResults(false);
-                            setGlobalSearch('');
-                          }}
+                          className="flex items-center gap-3 p-2 hover:bg-muted rounded-lg cursor-pointer transition-colors"
+                          onClick={() => handleSelectResult('group', g)}
                         >
                           <div className="h-8 w-8 rounded bg-secondary flex items-center justify-center text-white font-bold text-xs shrink-0">
                             {g.name[0]}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold truncate">{g.name}</p>
-                            <p className="text-xs text-muted-foreground truncate">{g.members.length} members</p>
+                            <p className="text-sm font-semibold truncate text-foreground">{g.name}</p>
+                            <p className="text-[10px] text-muted-foreground uppercase">{g.members.length} members</p>
                           </div>
                         </div>
                       ))}
@@ -129,7 +135,7 @@ const TopBar: React.FC<TopBarProps> = ({ onCreateUser }) => {
             className="p-2 hover:bg-muted rounded-full transition-all text-muted-foreground hover:text-primary flex items-center gap-2 px-3"
           >
             <UserPlus className="h-4 w-4" />
-            <span className="text-xs font-semibold">New Member</span>
+            <span className="text-xs font-semibold hidden md:inline">New Member</span>
           </button>
         )}
 

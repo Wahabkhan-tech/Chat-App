@@ -163,7 +163,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
                         <p className="text-[10px] text-muted-foreground mt-0.5">{group.members.length} members</p>
                       </div>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground group-hover:text-primary">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8 text-muted-foreground group-hover:text-primary"
+                      onClick={() => {
+                        dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: { type: 'group', id: group.id, name: group.name, avatar: group.avatar } });
+                      }}
+                    >
                       <ExternalLink className="h-4 w-4" />
                     </Button>
                   </div>
@@ -185,7 +192,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-6">
-            <AlertDialogCancel className="rounded-xl border-border">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl border-border" onClick={() => setUserToDelete(null)}>Cancel</AlertDialogCancel>
             <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90 rounded-xl px-6" onClick={handleDeleteUser}>
               Confirm Deactivation
             </AlertDialogAction>
@@ -197,7 +204,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
       <EditUserModal 
         user={userToEdit} 
         open={!!userToEdit} 
-        onOpenChange={(open) => !open && setUserToEdit(null)} 
+        onOpenChange={(open) => {
+          if (!open) setUserToEdit(null);
+        }} 
       />
     </div>
   );

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { summarizeChat, SummarizeChatOutput } from '@/ai/flows/summarize-chat-flow';
+import { Input } from '@/components/ui/input';
 
 const ChatArea: React.FC = () => {
   const { state, dispatch } = useAppContext();
@@ -20,17 +21,24 @@ const ChatArea: React.FC = () => {
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [summary, setSummary] = useState<SummarizeChatOutput | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [localSearch, setLocalSearch] = useState('');
+  const [isSearchVisible, setIsSearchVisible] = useState(false);
+  
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeConversationId = state.activeConversation?.id;
-  const activeMessages = activeConversationId ? state.messages[activeConversationId] || [] : [];
+  const rawMessages = activeConversationId ? state.messages[activeConversationId] || [] : [];
+  
+  const activeMessages = rawMessages.filter(m => 
+    m.content.toLowerCase().includes(localSearch.toLowerCase())
+  );
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [activeMessages]);
+  }, [activeMessages.length, activeConversationId]);
 
   const handleSendMessage = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -139,8 +147,8 @@ const ChatArea: React.FC = () => {
   if (!state.activeConversation) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center bg-background p-8 text-center">
-        <div className="w-64 h-64 mb-8">
-           <img src="https://picsum.photos/seed/empty/400/400" alt="Select Chat" className="w-full h-full object-contain opacity-50 grayscale" />
+        <div className="w-64 h-64 mb-8 opacity-50">
+           <img src="https://picsum.photos/seed/empty/400/400" alt="Select Chat" className="w-full h-full object-contain grayscale" />
         </div>
         <h2 className="text-2xl font-bold font-headline mb-2 text-foreground">Select a conversation</h2>
         <p className="text-muted-foreground max-w-md">
@@ -207,7 +215,12 @@ const ChatArea: React.FC = () => {
             {isSummarizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             <span className="hidden sm:inline">AI Summary</span>
           </Button>
-          <button className="p-2 hover:bg-muted rounded-full transition-all text-muted-foreground"><Search className="h-4 w-4" /></button>
+          <button 
+            onClick={() => setIsSearchVisible(!isSearchVisible)}
+            className={cn('p-2 rounded-full transition-all', isSearchVisible ? 'bg-muted text-primary' : 'hover:bg-muted text-muted-foreground')}
+          >
+            <Search className="h-4 w-4" />
+          </button>
           <button 
             onClick={() => dispatch({ type: 'TOGGLE_RIGHT_PANEL' })}
             className={cn('p-2 rounded-full transition-all', state.rightPanelOpen ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground')}
@@ -216,6 +229,29 @@ const ChatArea: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Chat Search Banner */}
+      {isSearchVisible && (
+        <div className="px-6 py-2 border-b bg-muted/30 flex items-center gap-2 animate-in slide-in-from-top-1">
+          <Search className="h-4 w-4 text-muted-foreground" />
+          <Input 
+            placeholder="Search in this conversation..." 
+            className="flex-1 h-8 bg-transparent border-none focus-visible:ring-0 px-0"
+            value={localSearch}
+            onChange={(e) => setLocalSearch(e.target.value)}
+            autoFocus
+          />
+          <button 
+            onClick={() => {
+              setLocalSearch('');
+              setIsSearchVisible(false);
+            }} 
+            className="p-1 hover:bg-muted rounded-full"
+          >
+            <X className="h-3.5 w-3.5 text-muted-foreground" />
+          </button>
+        </div>
+      )}
 
       {/* Summary Banner */}
       {summary && (
@@ -248,6 +284,12 @@ const ChatArea: React.FC = () => {
 
       {/* Message List */}
       <div className="flex-1 overflow-y-auto p-6 scrollbar-hide" ref={scrollRef}>
+        {activeMessages.length === 0 && localSearch && (
+          <div className="flex flex-col items-center justify-center py-10 opacity-50">
+            <Search className="h-10 w-10 mb-2" />
+            <p className="text-sm">No messages matching "{localSearch}"</p>
+          </div>
+        )}
         {Object.entries(groupedMessages).map(([date, messages]) => (
           <div key={date} className="space-y-6 mb-8">
             <div className="flex items-center gap-4">
