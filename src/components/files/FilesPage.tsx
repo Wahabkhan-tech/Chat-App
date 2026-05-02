@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { FileText, FileSpreadsheet, FileImage, Download, Search, Filter, MoreHorizontal, ExternalLink, FileIcon } from 'lucide-react';
+import { FileText, FileSpreadsheet, FileImage, Download, Search, ExternalLink, File, MessageSquare } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -24,39 +24,40 @@ const FilesPage: React.FC = () => {
     switch (type) {
       case 'pdf': return <FileText className="h-5 w-5 text-red-500" />;
       case 'xlsx': return <FileSpreadsheet className="h-5 w-5 text-green-600" />;
-      case 'pptx': return <FileIcon className="h-5 w-5 text-orange-500" />;
+      case 'pptx': return <File className="h-5 w-5 text-orange-500" />;
       case 'image': return <FileImage className="h-5 w-5 text-accent" />;
       default: return <FileText className="h-5 w-5 text-muted-foreground" />;
     }
   };
 
   const handleGoToConversation = (conversationId: string) => {
-    // Attempt to find the group or user conversation
     const group = state.groups.find(g => g.id === conversationId);
     if (group) {
-      dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: { type: 'group', id: group.id, name: group.name, avatar: group.avatar } });
+      dispatch({ 
+        type: 'SET_ACTIVE_CONVERSATION', 
+        payload: { type: 'group', id: group.id, name: group.name, avatar: group.avatar } 
+      });
       return;
     }
     
-    // DM logic
     const userId = conversationId.split('_').find(id => id !== state.currentUser?.id);
     const user = state.users.find(u => u.id === userId);
     if (user) {
-      dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: { type: 'dm', id: conversationId, name: user.name, avatar: user.avatar } });
+      dispatch({ 
+        type: 'SET_ACTIVE_CONVERSATION', 
+        payload: { type: 'dm', id: conversationId, name: user.name, avatar: user.avatar } 
+      });
     }
   };
 
   return (
     <div className="flex-1 bg-[#f9fafb] p-8 overflow-y-auto scrollbar-hide">
       <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-          <div>
-            <h1 className="text-3xl font-bold font-headline text-foreground">Shared Workspace Files</h1>
-            <p className="text-muted-foreground mt-1 text-sm">Central repository of all documents shared across your conversations.</p>
-          </div>
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold font-headline text-foreground">Shared Workspace Files</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Central repository of all documents shared across your conversations.</p>
         </div>
 
-        {/* Toolbar */}
         <div className="bg-white p-4 rounded-2xl border shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-center justify-between">
           <div className="relative w-full md:w-96">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -104,7 +105,6 @@ const FilesPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Grid View */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredFiles.map(file => (
             <div key={file.id} className="bg-white rounded-2xl border border-border overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all group flex flex-col">
@@ -143,7 +143,7 @@ const FilesPage: React.FC = () => {
                       className="flex-1 text-[10px] h-8 gap-2 uppercase tracking-wider font-bold"
                       onClick={() => handleGoToConversation(file.conversationId)}
                     >
-                      <MessageSquare className="h-3 w-3" />
+                      <MessageSquare className="h-3.5 w-3.5" />
                       View Chat
                     </Button>
                     <Button 
@@ -151,7 +151,7 @@ const FilesPage: React.FC = () => {
                       size="sm" 
                       className="bg-primary hover:bg-primary/90 text-white h-8 w-8 p-0"
                     >
-                      <Download className="h-3 w-3" />
+                      <Download className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 </div>
