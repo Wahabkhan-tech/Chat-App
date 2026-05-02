@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -37,7 +38,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
   };
 
   return (
-    <div className="w-[280px] bg-white border-r border-border h-full flex flex-col shrink-0">
+    <div className="w-[280px] bg-card text-card-foreground border-r border-border h-full flex flex-col shrink-0">
       {/* Header */}
       <div className="p-4 border-b">
         <div className="flex items-center gap-3 mb-4">
@@ -57,7 +58,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
           <input
             type="text"
             placeholder="Search..."
-            className="w-full pl-9 pr-3 py-2 bg-muted/50 border-none rounded-lg text-sm focus:ring-1 focus:ring-primary outline-none transition-all"
+            className="w-full pl-9 pr-3 py-2 bg-muted/50 border-none rounded-lg text-sm focus:ring-1 focus:ring-primary outline-none transition-all dark:bg-muted/20"
             value={sidebarSearch}
             onChange={(e) => setSidebarSearch(e.target.value)}
           />
@@ -192,7 +193,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
           </button>
         )}
         
-        <div className="flex items-center justify-between p-2 rounded-xl bg-muted/30">
+        <div className="flex items-center justify-between p-2 rounded-xl bg-muted/30 dark:bg-muted/10">
           <div className="flex items-center gap-2">
             <Avatar name={state.currentUser?.name || ''} src={state.currentUser?.avatar} size="sm" status="online" showStatus />
             <div className="min-w-0">
@@ -209,7 +210,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
             </button>
             <button 
               onClick={() => dispatch({ type: 'LOGOUT' })}
-              className="p-1.5 hover:bg-red-50 hover:text-red-500 rounded-lg text-muted-foreground transition-all"
+              className="p-1.5 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30 rounded-lg text-muted-foreground transition-all"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>

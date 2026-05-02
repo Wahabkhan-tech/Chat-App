@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -48,7 +49,7 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen w-full bg-[#f9fafb] overflow-hidden">
+    <div className="flex h-screen w-full bg-background text-foreground overflow-hidden">
       <Sidebar 
         onViewChange={setActiveView} 
         onCreateGroup={() => setIsCreateGroupOpen(true)}

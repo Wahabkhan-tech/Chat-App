@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -93,11 +94,11 @@ const ChatArea: React.FC = () => {
 
   if (!state.activeConversation) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center bg-[#f9fafb] p-8 text-center">
+      <div className="flex-1 flex flex-col items-center justify-center bg-background p-8 text-center">
         <div className="w-64 h-64 mb-8">
            <img src="https://picsum.photos/seed/empty/400/400" alt="Select Chat" className="w-full h-full object-contain opacity-50 grayscale" />
         </div>
-        <h2 className="text-2xl font-bold font-headline mb-2">Select a conversation</h2>
+        <h2 className="text-2xl font-bold font-headline mb-2 text-foreground">Select a conversation</h2>
         <p className="text-muted-foreground max-w-md">
           Choose from your direct messages or groups in the sidebar to start collaborating with your team.
         </p>
@@ -114,9 +115,9 @@ const ChatArea: React.FC = () => {
   }, {});
 
   return (
-    <div className="flex-1 flex flex-col bg-white overflow-hidden relative">
+    <div className="flex-1 flex flex-col bg-background overflow-hidden relative">
       {/* Chat Header */}
-      <div className="h-16 border-b flex items-center justify-between px-6 shrink-0">
+      <div className="h-16 border-b bg-card text-card-foreground flex items-center justify-between px-6 shrink-0">
         <div className="flex items-center gap-3">
           {state.activeConversation.type === 'dm' ? (
             <Avatar 
@@ -132,7 +133,7 @@ const ChatArea: React.FC = () => {
             </div>
           )}
           <div>
-            <h3 className="font-bold text-sm leading-tight">{state.activeConversation.name}</h3>
+            <h3 className="font-bold text-sm leading-tight text-foreground">{state.activeConversation.name}</h3>
             <p className="text-[11px] text-accent font-semibold uppercase tracking-wider">
               {state.activeConversation.type === 'dm' ? 'Online' : 'Group Chat'}
             </p>
@@ -212,12 +213,12 @@ const ChatArea: React.FC = () => {
 
       {/* Message Input */}
       <div className="p-6 pt-0">
-        <div className="bg-[#f9fafb] border border-border rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 transition-all shadow-sm">
+        <div className="bg-card border border-border rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 transition-all shadow-sm">
           {attachedFile && (
-            <div className="p-3 bg-white border-b flex items-center justify-between">
+            <div className="p-3 bg-muted/30 border-b flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileIcon className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium">{attachedFile.name}</span>
+                <span className="text-sm font-medium text-foreground">{attachedFile.name}</span>
                 <span className="text-[10px] text-muted-foreground">({attachedFile.size})</span>
               </div>
               <button onClick={() => setAttachedFile(null)} className="text-muted-foreground hover:text-red-500">
@@ -229,7 +230,7 @@ const ChatArea: React.FC = () => {
           <form onSubmit={handleSendMessage} className="flex flex-col">
             <textarea
               placeholder={`Message ${state.activeConversation.name}...`}
-              className="w-full p-4 bg-transparent outline-none resize-none min-h-[50px] max-h-[150px] text-sm"
+              className="w-full p-4 bg-transparent outline-none resize-none min-h-[50px] max-h-[150px] text-sm text-foreground"
               rows={1}
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}

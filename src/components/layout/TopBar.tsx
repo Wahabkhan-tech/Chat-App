@@ -26,7 +26,7 @@ const TopBar: React.FC<TopBarProps> = ({ onCreateUser }) => {
   } : null;
 
   return (
-    <div className="h-14 border-b bg-white flex items-center justify-between px-6 shrink-0 relative z-50">
+    <div className="h-14 border-b bg-card text-card-foreground flex items-center justify-between px-6 shrink-0 relative z-50">
       {/* Global Search Bar */}
       <div className="flex-1 max-w-2xl relative mx-auto">
         <div className="relative">
@@ -34,7 +34,7 @@ const TopBar: React.FC<TopBarProps> = ({ onCreateUser }) => {
           <input
             type="text"
             placeholder="Search for messages, people, or groups..."
-            className="w-full pl-10 pr-10 py-2 bg-muted/40 border-none rounded-xl text-sm focus:ring-1 focus:ring-primary outline-none transition-all"
+            className="w-full pl-10 pr-10 py-2 bg-muted/40 dark:bg-muted/10 border-none rounded-xl text-sm focus:ring-1 focus:ring-primary outline-none transition-all"
             value={globalSearch}
             onChange={(e) => {
               setGlobalSearch(e.target.value);
@@ -54,7 +54,7 @@ const TopBar: React.FC<TopBarProps> = ({ onCreateUser }) => {
 
         {/* Global Search Results Dropdown */}
         {showSearchResults && searchResults && (globalSearch.length > 0) && (
-          <div className="absolute top-full left-0 w-full mt-2 bg-white rounded-xl shadow-2xl border border-border p-4 max-h-[400px] overflow-y-auto animate-in fade-in slide-in-from-top-2">
+          <div className="absolute top-full left-0 w-full mt-2 bg-card text-card-foreground rounded-xl shadow-2xl border border-border p-4 max-h-[400px] overflow-y-auto animate-in fade-in slide-in-from-top-2">
             {searchResults.people.length === 0 && searchResults.groups.length === 0 ? (
               <p className="text-center py-4 text-muted-foreground text-sm">No results found for "{globalSearch}"</p>
             ) : (
@@ -138,14 +138,14 @@ const TopBar: React.FC<TopBarProps> = ({ onCreateUser }) => {
             <button className="p-2 hover:bg-muted rounded-full transition-all text-muted-foreground hover:text-secondary relative">
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
-                <Badge className="absolute -top-1 -right-1 h-5 min-w-[20px] px-1 bg-secondary text-[10px] flex items-center justify-center border-2 border-white">
+                <Badge className="absolute -top-1 -right-1 h-5 min-w-[20px] px-1 bg-secondary text-[10px] flex items-center justify-center border-2 border-card">
                   {unreadCount}
                 </Badge>
               )}
             </button>
           </PopoverTrigger>
-          <PopoverContent className="w-80 p-0 rounded-xl overflow-hidden" align="end">
-            <div className="bg-white p-4 border-b flex justify-between items-center">
+          <PopoverContent className="w-80 p-0 rounded-xl overflow-hidden bg-card border-border" align="end">
+            <div className="p-4 border-b flex justify-between items-center bg-card text-card-foreground">
               <h3 className="font-bold text-sm">Notifications</h3>
               <button 
                 className="text-xs text-primary font-semibold hover:underline"
