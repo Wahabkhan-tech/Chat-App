@@ -12,11 +12,12 @@ import SettingsPage from '../settings/SettingsPage';
 import { useAppContext } from '@/context/AppContext';
 import CreateUserModal from '../modals/CreateUserModal';
 import CreateGroupModal from '../modals/CreateGroupModal';
+import ForwardMessageModal from '../modals/ForwardMessageModal';
 
 export type AppView = 'chat' | 'admin' | 'files' | 'settings';
 
 const AppShell: React.FC = () => {
-  const { state } = useAppContext();
+  const { state, dispatch } = useAppContext();
   const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
   const [activeView, setActiveView] = useState<AppView>('chat');
@@ -66,6 +67,10 @@ const AppShell: React.FC = () => {
 
       <CreateUserModal open={isCreateUserOpen} onOpenChange={setIsCreateUserOpen} />
       <CreateGroupModal open={isCreateGroupOpen} onOpenChange={setIsCreateGroupOpen} />
+      <ForwardMessageModal 
+        open={!!state.forwardingMessage} 
+        onOpenChange={(open) => !open && dispatch({ type: 'SET_FORWARDING_MESSAGE', payload: null })} 
+      />
     </div>
   );
 };

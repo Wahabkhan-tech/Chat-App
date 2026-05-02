@@ -37,6 +37,8 @@ interface AppState {
   rightPanelOpen: boolean;
   notifications: AppNotification[];
   theme: ThemePreference;
+  replyingTo: Message | null;
+  forwardingMessage: Message | null;
 }
 
 type AppAction =
@@ -51,7 +53,10 @@ type AppAction =
   | { type: 'MARK_NOTIFICATIONS_READ' }
   | { type: 'UPDATE_USER_STATUS'; payload: { userId: string; status: UserStatus } }
   | { type: 'ADD_NOTIFICATION'; payload: AppNotification }
-  | { type: 'SET_THEME'; payload: ThemePreference };
+  | { type: 'SET_THEME'; payload: ThemePreference }
+  | { type: 'SET_REPLYING_TO'; payload: Message | null }
+  | { type: 'SET_FORWARDING_MESSAGE'; payload: Message | null }
+  | { type: 'ADD_REACTION'; payload: { conversationId: string; messageId: string; emoji: string; userId: string } };
 
 const initialState: AppState = {
   currentUser: null,
@@ -65,6 +70,8 @@ const initialState: AppState = {
   rightPanelOpen: false,
   notifications: [],
   theme: 'light',
+  replyingTo: null,
+  forwardingMessage: null,
 };
 
 const appReducer = (state: AppState, action: AppAction): AppState => {
@@ -86,10 +93,11 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           ...state.messages,
           [conversationId]: [...currentMessages, message],
         },
+        replyingTo: null,
       };
     }
     case 'SET_ACTIVE_CONVERSATION':
-      return { ...state, activeConversation: action.payload };
+      return { ...state, activeConversation: action.payload, replyingTo: null };
     case 'SET_SEARCH_QUERY':
       return { ...state, searchQuery: action.payload };
     case 'TOGGLE_RIGHT_PANEL':
@@ -113,6 +121,49 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       };
     case 'SET_THEME':
       return { ...state, theme: action.payload };
+    case 'SET_REPLYING_TO':
+      return { ...state, replyingTo: action.payload };
+    case 'SET_FORWARDING_MESSAGE':
+      return { ...state, forwardingMessage: action.payload };
+    case 'ADD_REACTION': {
+      const { conversationId, messageId, emoji, userId } = action.payload;
+      const conversationMessages = state.messages[conversationId] || [];
+      const updatedMessages = conversationMessages.map((msg) => {
+        if (msg.id === messageId) {
+          const reactionIndex = msg.reactions.findIndex((r) => r.emoji === emoji);
+          let newReactions = [...msg.reactions];
+
+          if (reactionIndex > -1) {
+            const reaction = newReactions[reactionIndex];
+            if (reaction.users.includes(userId)) {
+              // Remove user from reaction
+              const updatedUsers = reaction.users.filter((u) => u !== userId);
+              if (updatedUsers.length === 0) {
+                newReactions = newReactions.filter((r) => r.emoji !== emoji);
+              } else {
+                newReactions[reactionIndex] = { ...reaction, users: updatedUsers };
+              }
+            } else {
+              // Add user to reaction
+              newReactions[reactionIndex] = { ...reaction, users: [...reaction.users, userId] };
+            }
+          } else {
+            // New emoji reaction
+            newReactions.push({ emoji, users: [userId] });
+          }
+          return { ...msg, reactions: newReactions };
+        }
+        return msg;
+      });
+
+      return {
+        ...state,
+        messages: {
+          ...state.messages,
+          [conversationId]: updatedMessages,
+        },
+      };
+    }
     default:
       return state;
   }
