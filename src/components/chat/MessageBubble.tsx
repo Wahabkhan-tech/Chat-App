@@ -10,6 +10,7 @@ import FileCard from '../ui/FileCard';
 import { format } from 'date-fns';
 import { Reply, Forward, SmilePlus } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface MessageBubbleProps {
   message: Message;
@@ -58,20 +59,29 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
           "flex items-center gap-1 mb-1 opacity-0 group-hover/msg:opacity-100 transition-opacity",
           isMe ? "flex-row-reverse" : "flex-row"
         )}>
-          <button 
-            onClick={() => dispatch({ type: 'SET_REPLYING_TO', payload: message })}
-            className="p-1.5 hover:bg-muted rounded-full text-muted-foreground hover:text-primary transition-all"
-            title="Reply"
-          >
-            <Reply className="h-3.5 w-3.5" />
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button 
+                onClick={() => dispatch({ type: 'SET_REPLYING_TO', payload: message })}
+                className="p-1.5 hover:bg-muted rounded-full text-muted-foreground hover:text-primary transition-all"
+              >
+                <Reply className="h-3.5 w-3.5" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="top">Reply</TooltipContent>
+          </Tooltip>
           
           <Popover>
-            <PopoverTrigger asChild>
-              <button className="p-1.5 hover:bg-muted rounded-full text-muted-foreground hover:text-secondary transition-all" title="React">
-                <SmilePlus className="h-3.5 w-3.5" />
-              </button>
-            </PopoverTrigger>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <PopoverTrigger asChild>
+                  <button className="p-1.5 hover:bg-muted rounded-full text-muted-foreground hover:text-secondary transition-all">
+                    <SmilePlus className="h-3.5 w-3.5" />
+                  </button>
+                </PopoverTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="top">React</TooltipContent>
+            </Tooltip>
             <PopoverContent className="w-auto p-1 rounded-full flex gap-1 bg-card border shadow-xl" side="top">
               {EMOJIS.map(emoji => (
                 <button 
@@ -85,13 +95,17 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
             </PopoverContent>
           </Popover>
 
-          <button 
-            onClick={() => dispatch({ type: 'SET_FORWARDING_MESSAGE', payload: message })}
-            className="p-1.5 hover:bg-muted rounded-full text-muted-foreground hover:text-accent transition-all"
-            title="Forward"
-          >
-            <Forward className="h-3.5 w-3.5" />
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button 
+                onClick={() => dispatch({ type: 'SET_FORWARDING_MESSAGE', payload: message })}
+                className="p-1.5 hover:bg-muted rounded-full text-muted-foreground hover:text-accent transition-all"
+              >
+                <Forward className="h-3.5 w-3.5" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="top">Forward</TooltipContent>
+          </Tooltip>
         </div>
 
         {/* Replying To Preview */}

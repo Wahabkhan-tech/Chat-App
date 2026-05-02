@@ -45,9 +45,9 @@
     },
     {
       "id": "app-logo",
-      "description": "Mawby Technologies Logo",
-      "imageUrl": "https://picsum.photos/seed/mawby-logo/150/150",
-      "imageHint": "logo letter m"
+      "description": "Mawby Technologies Logo (Orange M on Black)",
+      "imageUrl": "https://picsum.photos/seed/mawby-logo-orange/512/512",
+      "imageHint": "orange letter m"
     }
   ]
 }

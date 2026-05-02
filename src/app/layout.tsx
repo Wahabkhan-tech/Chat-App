@@ -3,10 +3,14 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { AppProvider } from '@/context/AppContext';
 import { Toaster } from '@/components/ui/toaster';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 export const metadata: Metadata = {
   title: 'Mawby Teams Chat | Internal Communication',
   description: 'Enterprise internal chat application for Mawby Technologies.',
+  icons: {
+    icon: '/favicon.ico', // Users should place their logo as favicon.ico in /public
+  }
 };
 
 export default function RootLayout({
@@ -23,8 +27,10 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased bg-background overflow-hidden h-screen w-screen">
         <AppProvider>
-          {children}
-          <Toaster />
+          <TooltipProvider delayDuration={300}>
+            {children}
+            <Toaster />
+          </TooltipProvider>
         </AppProvider>
       </body>
     </html>
