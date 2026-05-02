@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -33,10 +32,10 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
         )}
         
         <div className={cn(
-          'p-3 px-4 shadow-sm',
+          'p-3 px-4 shadow-sm border',
           isMe 
-            ? 'bg-primary text-white rounded-2xl rounded-tr-none' 
-            : 'bg-white border rounded-2xl rounded-tl-none text-foreground'
+            ? 'bg-primary text-primary-foreground border-primary rounded-2xl rounded-tr-none' 
+            : 'bg-card text-card-foreground border-border rounded-2xl rounded-tl-none'
         )}>
           {message.type === 'text' ? (
             <p className="text-sm whitespace-pre-wrap">{message.content}</p>
@@ -46,6 +45,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
               type={message.fileType!} 
               size={message.fileSize!} 
               previewUrl={message.fileType === 'image' ? 'https://picsum.photos/seed/mawbyimg/400/300' : undefined}
+              className="border-none bg-transparent p-0 shadow-none"
             />
           )}
           
