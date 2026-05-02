@@ -6,7 +6,7 @@ import { useAppContext } from '@/context/AppContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, Info } from 'lucide-react';
 import { mockUsers } from '@/mock/users';
 
 const SignInPage: React.FC = () => {
@@ -28,6 +28,16 @@ const SignInPage: React.FC = () => {
       dispatch({ type: 'LOGIN', payload: user });
     } else {
       setError('Invalid email or password. Please try again.');
+    }
+  };
+
+  const fillCredentials = (type: 'admin' | 'user') => {
+    if (type === 'admin') {
+      setEmail('admin@mawbytec.com');
+      setPassword('admin123');
+    } else {
+      setEmail('user1@mawbytec.com');
+      setPassword('user123');
     }
   };
 
@@ -97,6 +107,30 @@ const SignInPage: React.FC = () => {
               Sign In
             </Button>
           </form>
+
+          {/* Demo Credentials Hint */}
+          <div className="mt-6 p-4 bg-muted/50 rounded-xl border border-dashed border-border">
+            <div className="flex items-center gap-2 mb-2 text-primary">
+              <Info className="h-3 w-3" />
+              <span className="text-[10px] font-bold uppercase tracking-wider">Demo Access</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button 
+                onClick={() => fillCredentials('admin')}
+                className="text-[10px] text-left p-2 bg-white rounded-lg border hover:border-primary transition-colors"
+              >
+                <p className="font-bold">Admin Account</p>
+                <p className="text-muted-foreground">admin@mawbytec.com</p>
+              </button>
+              <button 
+                onClick={() => fillCredentials('user')}
+                className="text-[10px] text-left p-2 bg-white rounded-lg border hover:border-primary transition-colors"
+              >
+                <p className="font-bold">User Account</p>
+                <p className="text-muted-foreground">user1@mawbytec.com</p>
+              </button>
+            </div>
+          </div>
 
           <div className="mt-8 text-center">
             <p className="text-xs text-muted-foreground">
