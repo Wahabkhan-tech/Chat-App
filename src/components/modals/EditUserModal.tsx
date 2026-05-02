@@ -61,61 +61,64 @@ const EditUserModal: React.FC<EditUserModalProps> = ({ user, open, onOpenChange 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[450px] rounded-2xl">
+      <DialogContent className="sm:max-w-[450px] rounded-2xl bg-card border-border">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold font-headline">Edit Team Member</DialogTitle>
+          <DialogTitle className="text-2xl font-bold font-headline text-foreground">Edit Team Member</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="edit-name">Full Name</Label>
+            <Label htmlFor="edit-name" className="text-foreground">Full Name</Label>
             <Input 
               id="edit-name" 
               placeholder="Arham Nawaz" 
               required 
               value={formData.name}
+              className="bg-muted/20 border-border"
               onChange={(e) => setFormData({...formData, name: e.target.value})}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-email">Work Email</Label>
+            <Label htmlFor="edit-email" className="text-foreground">Work Email</Label>
             <Input 
               id="edit-email" 
               type="email" 
               placeholder="arham@mawbytec.com" 
               required 
               value={formData.email}
+              className="bg-muted/20 border-border"
               onChange={(e) => setFormData({...formData, email: e.target.value})}
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="edit-department">Department</Label>
+              <Label htmlFor="edit-department" className="text-foreground">Department</Label>
               <Input 
                 id="edit-department" 
                 placeholder="Engineering" 
                 value={formData.department}
+                className="bg-muted/20 border-border"
                 onChange={(e) => setFormData({...formData, department: e.target.value})}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-role">Workspace Role</Label>
+              <Label htmlFor="edit-role" className="text-foreground">Workspace Role</Label>
               <Select 
                 value={formData.role} 
                 onValueChange={(val: UserRole) => setFormData({...formData, role: val})}
               >
-                <SelectTrigger>
+                <SelectTrigger className="bg-muted/20 border-border">
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-card border-border">
                   <SelectItem value="user">User</SelectItem>
                   <SelectItem value="admin">Administrator</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
-          <DialogFooter className="pt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" className="bg-primary hover:bg-primary/90 text-white">Save Changes</Button>
+          <DialogFooter className="pt-4 gap-2">
+            <Button type="button" variant="outline" className="rounded-xl border-border" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" className="bg-primary hover:bg-primary/90 text-white rounded-xl px-8 shadow-lg shadow-primary/20">Save Changes</Button>
           </DialogFooter>
         </form>
       </DialogContent>

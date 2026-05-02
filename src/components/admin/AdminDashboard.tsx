@@ -128,7 +128,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
                             <DropdownMenuItem className="gap-2 focus:bg-muted" onClick={() => setUserToEdit(user)}>
                               <Edit2 className="h-3.5 w-3.5" /> Edit Profile
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="gap-2 text-destructive focus:bg-destructive/10" onClick={() => setUserToDelete(user)}>
+                            <DropdownMenuItem 
+                              className="gap-2 text-destructive focus:bg-destructive/10" 
+                              onClick={() => setUserToDelete(user)}
+                              disabled={state.currentUser?.id === user.id}
+                            >
                               <Trash2 className="h-3.5 w-3.5" /> Deactivate
                             </DropdownMenuItem>
                           </DropdownMenuContent>
@@ -173,17 +177,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
 
       {/* Confirmation Dialog */}
       <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-2xl border-border bg-card">
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will deactivate {userToDelete?.name}'s account. They will no longer be able to access the workspace.
+            <AlertDialogTitle className="text-xl font-bold font-headline">Deactivate Member?</AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-muted-foreground">
+              This will immediately revoke access for <span className="font-bold text-foreground">{userToDelete?.name}</span>. This action can be reversed by a system administrator later.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={handleDeleteUser}>
-              Deactivate User
+          <AlertDialogFooter className="mt-6">
+            <AlertDialogCancel className="rounded-xl border-border">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90 rounded-xl px-6" onClick={handleDeleteUser}>
+              Confirm Deactivation
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

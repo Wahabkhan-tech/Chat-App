@@ -85,7 +85,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       return { ...initialState };
     case 'CREATE_USER':
       return { ...state, users: [...state.users, action.payload] };
-    case 'UPDATE_USER':
+    case 'UPDATE_USER': {
       const updatedUsers = state.users.map(u => u.id === action.payload.id ? action.payload : u);
       const isCurrent = state.currentUser?.id === action.payload.id;
       return { 
@@ -93,8 +93,19 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         users: updatedUsers,
         currentUser: isCurrent ? action.payload : state.currentUser
       };
-    case 'DELETE_USER':
-      return { ...state, users: state.users.filter(u => u.id !== action.payload) };
+    }
+    case 'DELETE_USER': {
+      const isCurrent = state.currentUser?.id === action.payload;
+      if (isCurrent) {
+        return { ...initialState }; // Log out if deleting self (rare)
+      }
+      return { 
+        ...state, 
+        users: state.users.filter(u => u.id !== action.payload),
+        // Clear active conversation if it was with the deleted user
+        activeConversation: state.activeConversation?.id.includes(action.payload) ? null : state.activeConversation
+      };
+    }
     case 'CREATE_GROUP':
       return { ...state, groups: [...state.groups, action.payload] };
     case 'UPDATE_GROUP':
@@ -151,7 +162,6 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           if (reactionIndex > -1) {
             const reaction = newReactions[reactionIndex];
             if (reaction.users.includes(userId)) {
-              // Remove user from reaction
               const updatedUsers = reaction.users.filter((u) => u !== userId);
               if (updatedUsers.length === 0) {
                 newReactions = newReactions.filter((r) => r.emoji !== emoji);
@@ -159,11 +169,9 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
                 newReactions[reactionIndex] = { ...reaction, users: updatedUsers };
               }
             } else {
-              // Add user to reaction
               newReactions[reactionIndex] = { ...reaction, users: [...reaction.users, userId] };
             }
           } else {
-            // New emoji reaction
             newReactions.push({ emoji, users: [userId] });
           }
           return { ...msg, reactions: newReactions };
