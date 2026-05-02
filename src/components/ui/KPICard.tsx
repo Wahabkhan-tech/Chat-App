@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -23,10 +22,10 @@ const KPICard: React.FC<KPICardProps> = ({
   className,
 }) => {
   return (
-    <div className={cn('bg-white p-6 rounded-2xl shadow-sm border border-border transition-all hover:shadow-md', className)}>
+    <div className={cn('bg-card p-6 rounded-2xl shadow-sm border border-border transition-all hover:shadow-md', className)}>
       <div className="flex justify-between items-start">
         <div>
-          <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">{title}</p>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{title}</p>
           <h3 className={cn('text-3xl font-bold mt-2', color)}>{value}</h3>
           {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
         </div>

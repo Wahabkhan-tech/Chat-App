@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -25,7 +24,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
   const totalGroups = state.groups.length;
 
   return (
-    <div className="flex-1 overflow-y-auto bg-[#f9fafb] p-8 scrollbar-hide">
+    <div className="flex-1 overflow-y-auto bg-background p-8 scrollbar-hide">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
@@ -33,7 +32,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
             <p className="text-muted-foreground mt-1 text-sm">Overview of team members and workspace activity.</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2 border-primary text-primary hover:bg-primary/5" onClick={onCreateGroup}>
+            <Button variant="outline" className="gap-2 border-primary text-primary hover:bg-primary/5 dark:hover:bg-primary/10" onClick={onCreateGroup}>
               <Users2 className="h-4 w-4" />
               <span>Create Group</span>
             </Button>
@@ -54,17 +53,21 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Users Table */}
-          <div className="lg:col-span-2 bg-white rounded-2xl border shadow-sm overflow-hidden">
-            <div className="p-6 border-b flex justify-between items-center">
-              <h2 className="text-lg font-bold font-headline">Team Directory</h2>
+          <div className="lg:col-span-2 bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-border flex justify-between items-center">
+              <h2 className="text-lg font-bold font-headline text-foreground">Team Directory</h2>
               <div className="flex gap-2">
-                <input type="text" placeholder="Filter users..." className="text-xs px-3 py-1.5 bg-muted rounded-lg outline-none focus:ring-1 focus:ring-primary border-none" />
+                <input 
+                  type="text" 
+                  placeholder="Filter users..." 
+                  className="text-xs px-3 py-1.5 bg-muted/50 dark:bg-muted/20 border-none rounded-lg outline-none focus:ring-1 focus:ring-primary text-foreground" 
+                />
               </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="bg-muted/50 text-left">
+                  <tr className="bg-muted/50 dark:bg-muted/20 text-left">
                     <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Member</th>
                     <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Department</th>
                     <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Role</th>
@@ -86,7 +89,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">{user.department}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <Badge variant={user.role === 'admin' ? 'default' : 'secondary'} className={user.role === 'admin' ? 'bg-primary/10 text-primary border-none text-[10px]' : 'bg-muted text-muted-foreground border-none text-[10px]'}>
+                        <Badge variant={user.role === 'admin' ? 'default' : 'secondary'} className={user.role === 'admin' ? 'bg-primary/10 text-primary border-none text-[10px]' : 'bg-muted/50 text-muted-foreground border-none text-[10px]'}>
                           {user.role.toUpperCase()}
                         </Badge>
                       </td>
@@ -101,9 +104,9 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
                           <DropdownMenuTrigger asChild>
                             <button className="p-1.5 hover:bg-muted rounded-lg transition-all"><MoreVertical className="h-4 w-4 text-muted-foreground" /></button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem className="gap-2"><Edit2 className="h-3.5 w-3.5" /> Edit Profile</DropdownMenuItem>
-                            <DropdownMenuItem className="gap-2 text-destructive"><Trash2 className="h-3.5 w-3.5" /> Deactivate</DropdownMenuItem>
+                          <DropdownMenuContent align="end" className="bg-card border-border">
+                            <DropdownMenuItem className="gap-2 focus:bg-muted"><Edit2 className="h-3.5 w-3.5" /> Edit Profile</DropdownMenuItem>
+                            <DropdownMenuItem className="gap-2 text-destructive focus:bg-destructive/10"><Trash2 className="h-3.5 w-3.5" /> Deactivate</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </td>
@@ -115,20 +118,20 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
           </div>
 
           {/* Groups List */}
-          <div className="bg-white rounded-2xl border shadow-sm overflow-hidden h-fit">
-            <div className="p-6 border-b">
-              <h2 className="text-lg font-bold font-headline">Active Channels</h2>
+          <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden h-fit">
+            <div className="p-6 border-b border-border">
+              <h2 className="text-lg font-bold font-headline text-foreground">Active Channels</h2>
             </div>
             <div className="p-4 space-y-4">
               {state.groups.map(group => (
-                <div key={group.id} className="p-4 border rounded-xl hover:border-primary transition-all group cursor-pointer">
+                <div key={group.id} className="p-4 border border-border rounded-xl hover:border-primary transition-all group cursor-pointer bg-background/50">
                   <div className="flex justify-between items-start">
                     <div className="flex items-center gap-3">
                       <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-white font-bold">
                         {group.name[0]}
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold">{group.name}</h4>
+                        <h4 className="text-sm font-bold text-foreground">{group.name}</h4>
                         <p className="text-[10px] text-muted-foreground mt-0.5">{group.members.length} members</p>
                       </div>
                     </div>

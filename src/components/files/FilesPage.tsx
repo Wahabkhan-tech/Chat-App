@@ -51,19 +51,19 @@ const FilesPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-[#f9fafb] p-8 overflow-y-auto scrollbar-hide">
+    <div className="flex-1 bg-background p-8 overflow-y-auto scrollbar-hide">
       <div className="max-w-6xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-bold font-headline text-foreground">Shared Workspace Files</h1>
           <p className="text-muted-foreground mt-1 text-sm">Central repository of all documents shared across your conversations.</p>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-center justify-between">
+        <div className="bg-card p-4 rounded-2xl border border-border shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-center justify-between">
           <div className="relative w-full md:w-96">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input 
               placeholder="Search files by name..." 
-              className="pl-10 border-none bg-muted/50 rounded-xl"
+              className="pl-10 border-none bg-muted/50 dark:bg-muted/20 rounded-xl"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -107,7 +107,7 @@ const FilesPage: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredFiles.map(file => (
-            <div key={file.id} className="bg-white rounded-2xl border border-border overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all group flex flex-col">
+            <div key={file.id} className="bg-card rounded-2xl border border-border overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all group flex flex-col">
               {file.type === 'image' && file.previewUrl ? (
                 <div className="h-40 bg-muted relative overflow-hidden">
                   <img src={file.previewUrl} alt={file.name} className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500" />
@@ -118,7 +118,7 @@ const FilesPage: React.FC = () => {
               ) : (
                 <div className={cn(
                   "h-40 flex items-center justify-center transition-colors",
-                  file.type === 'pdf' ? 'bg-red-50' : file.type === 'xlsx' ? 'bg-green-50' : 'bg-muted/30'
+                  file.type === 'pdf' ? 'bg-red-500/5' : file.type === 'xlsx' ? 'bg-green-500/5' : 'bg-muted/30'
                 )}>
                   <div className="scale-[2.5]">{getFileIcon(file.type)}</div>
                 </div>
@@ -127,7 +127,7 @@ const FilesPage: React.FC = () => {
               <div className="p-4 flex-1 flex flex-col">
                 <div className="flex justify-between items-start mb-2">
                   <h3 className="text-sm font-bold text-foreground truncate flex-1 pr-2">{file.name}</h3>
-                  <Badge variant="outline" className="text-[9px] uppercase tracking-tighter shrink-0">{file.type}</Badge>
+                  <Badge variant="outline" className="text-[9px] uppercase tracking-tighter shrink-0 border-border">{file.type}</Badge>
                 </div>
                 
                 <div className="space-y-2 mt-auto">
@@ -136,11 +136,11 @@ const FilesPage: React.FC = () => {
                     <span>{format(new Date(file.timestamp), 'MMM d, yyyy')}</span>
                   </div>
                   
-                  <div className="flex gap-2 pt-2 border-t mt-2">
+                  <div className="flex gap-2 pt-2 border-t border-border mt-2">
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      className="flex-1 text-[10px] h-8 gap-2 uppercase tracking-wider font-bold"
+                      className="flex-1 text-[10px] h-8 gap-2 uppercase tracking-wider font-bold border-border"
                       onClick={() => handleGoToConversation(file.conversationId)}
                     >
                       <MessageSquare className="h-3.5 w-3.5" />
@@ -164,9 +164,9 @@ const FilesPage: React.FC = () => {
               <div className="w-48 h-48 bg-muted rounded-full flex items-center justify-center mb-6">
                  <Search className="h-16 w-16 text-muted-foreground opacity-20" />
               </div>
-              <h3 className="text-xl font-bold font-headline">No files found</h3>
+              <h3 className="text-xl font-bold font-headline text-foreground">No files found</h3>
               <p className="text-muted-foreground max-w-xs mt-2">We couldn't find any files matching your search or filters.</p>
-              <Button variant="outline" className="mt-6" onClick={() => { setSearchQuery(''); setActiveFilter('all'); }}>Clear Filters</Button>
+              <Button variant="outline" className="mt-6 border-border" onClick={() => { setSearchQuery(''); setActiveFilter('all'); }}>Clear Filters</Button>
             </div>
           )}
         </div>

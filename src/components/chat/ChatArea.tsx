@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -117,7 +116,7 @@ const ChatArea: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col bg-background overflow-hidden relative">
       {/* Chat Header */}
-      <div className="h-16 border-b bg-card text-card-foreground flex items-center justify-between px-6 shrink-0">
+      <div className="h-16 border-b border-border bg-card text-card-foreground flex items-center justify-between px-6 shrink-0">
         <div className="flex items-center gap-3">
           {state.activeConversation.type === 'dm' ? (
             <Avatar 
@@ -215,7 +214,7 @@ const ChatArea: React.FC = () => {
       <div className="p-6 pt-0">
         <div className="bg-card border border-border rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 transition-all shadow-sm">
           {attachedFile && (
-            <div className="p-3 bg-muted/30 border-b flex items-center justify-between">
+            <div className="p-3 bg-muted/30 border-b border-border flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileIcon className="h-4 w-4 text-primary" />
                 <span className="text-sm font-medium text-foreground">{attachedFile.name}</span>
