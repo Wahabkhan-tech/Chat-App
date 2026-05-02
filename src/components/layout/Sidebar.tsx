@@ -1,22 +1,21 @@
-
 "use client";
 
 import React, { useState } from 'react';
 import { useAppContext, ActiveConversation } from '@/context/AppContext';
-import { Search, Users, MessageSquare, Plus, Settings, Shield, LogOut } from 'lucide-react';
+import { Search, Plus, Settings, Shield, LogOut, FileText, MessageSquare } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { AppView } from './AppShell';
 
 interface SidebarProps {
-  onViewAdmin: () => void;
-  onViewChat: () => void;
+  onViewChange: (view: AppView) => void;
   onCreateGroup: () => void;
-  activeView: 'chat' | 'admin';
+  activeView: AppView;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ onViewAdmin, onViewChat, onCreateGroup, activeView }) => {
+const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeView }) => {
   const { state, dispatch } = useAppContext();
   const [activeTab, setActiveTab] = useState<'dm' | 'groups'>('dm');
   const [sidebarSearch, setSidebarSearch] = useState('');
@@ -34,7 +33,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewAdmin, onViewChat, onCreateGrou
 
   const handleSelectConversation = (conv: ActiveConversation) => {
     dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: conv });
-    onViewChat();
+    onViewChange('chat');
   };
 
   return (
@@ -53,7 +52,6 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewAdmin, onViewChat, onCreateGrou
           </div>
         </div>
 
-        {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
@@ -64,6 +62,30 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewAdmin, onViewChat, onCreateGrou
             onChange={(e) => setSidebarSearch(e.target.value)}
           />
         </div>
+      </div>
+
+      {/* Main Navigation */}
+      <div className="p-2 border-b space-y-1">
+        <button
+          onClick={() => onViewChange('chat')}
+          className={cn(
+            'w-full flex items-center gap-3 p-2 rounded-lg transition-all',
+            activeView === 'chat' ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-muted text-muted-foreground'
+          )}
+        >
+          <MessageSquare className="h-4 w-4" />
+          <span className="text-sm">Messages</span>
+        </button>
+        <button
+          onClick={() => onViewChange('files')}
+          className={cn(
+            'w-full flex items-center gap-3 p-2 rounded-lg transition-all',
+            activeView === 'files' ? 'bg-primary/10 text-primary font-bold' : 'hover:bg-muted text-muted-foreground'
+          )}
+        >
+          <FileText className="h-4 w-4" />
+          <span className="text-sm">Shared Files</span>
+        </button>
       </div>
 
       {/* Tabs */}
@@ -91,7 +113,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewAdmin, onViewChat, onCreateGrou
       </div>
 
       {/* Scrollable List */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-1">
+      <div className="flex-1 overflow-y-auto p-2 space-y-1 scrollbar-hide">
         {activeTab === 'dm' ? (
           filteredUsers.map(user => (
             <button
@@ -105,7 +127,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewAdmin, onViewChat, onCreateGrou
               className={cn(
                 'w-full flex items-center gap-3 p-2 rounded-lg transition-all group',
                 state.activeConversation?.id === [state.currentUser?.id, user.id].sort().join('_') 
-                  ? 'bg-primary/10 border-l-4 border-primary' 
+                  ? 'bg-primary/5 text-primary' 
                   : 'hover:bg-muted'
               )}
             >
@@ -130,7 +152,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewAdmin, onViewChat, onCreateGrou
                 className={cn(
                   'w-full flex items-center gap-3 p-2 rounded-lg transition-all group',
                   state.activeConversation?.id === group.id 
-                    ? 'bg-primary/10 border-l-4 border-primary' 
+                    ? 'bg-primary/5 text-primary' 
                     : 'hover:bg-muted'
                 )}
               >
@@ -159,7 +181,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewAdmin, onViewChat, onCreateGrou
       <div className="p-4 border-t space-y-2">
         {state.currentUser?.role === 'admin' && (
           <button
-            onClick={onViewAdmin}
+            onClick={() => onViewChange('admin')}
             className={cn(
               'w-full flex items-center gap-3 p-2 rounded-lg transition-all',
               activeView === 'admin' ? 'bg-primary text-white' : 'hover:bg-muted text-muted-foreground'
@@ -175,11 +197,14 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewAdmin, onViewChat, onCreateGrou
             <Avatar name={state.currentUser?.name || ''} src={state.currentUser?.avatar} size="sm" status="online" showStatus />
             <div className="min-w-0">
               <p className="text-xs font-bold truncate max-w-[100px]">{state.currentUser?.name}</p>
-              <p className="text-[10px] text-muted-foreground">Available</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-tighter">Available</p>
             </div>
           </div>
           <div className="flex gap-1">
-            <button className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground transition-all">
+            <button 
+              onClick={() => onViewChange('settings')}
+              className={cn("p-1.5 rounded-lg transition-all", activeView === 'settings' ? 'bg-primary text-white' : 'text-muted-foreground hover:bg-muted')}
+            >
               <Settings className="h-3.5 w-3.5" />
             </button>
             <button 

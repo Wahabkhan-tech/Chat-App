@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -7,50 +6,63 @@ import TopBar from './TopBar';
 import RightPanel from './RightPanel';
 import ChatArea from '../chat/ChatArea';
 import AdminDashboard from '../admin/AdminDashboard';
+import FilesPage from '../files/FilesPage';
+import SettingsPage from '../settings/SettingsPage';
 import { useAppContext } from '@/context/AppContext';
 import CreateUserModal from '../modals/CreateUserModal';
 import CreateGroupModal from '../modals/CreateGroupModal';
+
+export type AppView = 'chat' | 'admin' | 'files' | 'settings';
 
 const AppShell: React.FC = () => {
   const { state } = useAppContext();
   const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
-
-  // We are using state variables to simulate routes for this mock app
-  const [activeView, setActiveView] = useState<'chat' | 'admin'>('chat');
+  const [activeView, setActiveView] = useState<AppView>('chat');
 
   if (!state.isAuthenticated) return null;
 
+  const renderContent = () => {
+    switch (activeView) {
+      case 'chat':
+        return (
+          <>
+            <ChatArea />
+            {state.rightPanelOpen && <RightPanel />}
+          </>
+        );
+      case 'admin':
+        return (
+          <AdminDashboard 
+            onCreateUser={() => setIsCreateUserOpen(true)}
+            onCreateGroup={() => setIsCreateGroupOpen(true)}
+          />
+        );
+      case 'files':
+        return <FilesPage />;
+      case 'settings':
+        return <SettingsPage />;
+      default:
+        return <ChatArea />;
+    }
+  };
+
   return (
     <div className="flex h-screen w-full bg-[#f9fafb] overflow-hidden">
-      {/* Fixed Sidebar */}
       <Sidebar 
-        onViewAdmin={() => setActiveView('admin')} 
-        onViewChat={() => setActiveView('chat')} 
+        onViewChange={setActiveView} 
         onCreateGroup={() => setIsCreateGroupOpen(true)}
         activeView={activeView}
       />
 
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         <TopBar onCreateUser={() => setIsCreateUserOpen(true)} />
         
         <div className="flex-1 flex overflow-hidden relative">
-          {activeView === 'chat' ? (
-            <>
-              <ChatArea />
-              {state.rightPanelOpen && <RightPanel />}
-            </>
-          ) : (
-            <AdminDashboard 
-              onCreateUser={() => setIsCreateUserOpen(true)}
-              onCreateGroup={() => setIsCreateGroupOpen(true)}
-            />
-          )}
+          {renderContent()}
         </div>
       </div>
 
-      {/* Modals */}
       <CreateUserModal open={isCreateUserOpen} onOpenChange={setIsCreateUserOpen} />
       <CreateGroupModal open={isCreateGroupOpen} onOpenChange={setIsCreateGroupOpen} />
     </div>

@@ -1,9 +1,8 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { Search, Info, Paperclip, Send, Smile, X, File as FileIcon, UserCircle, Users } from 'lucide-react';
+import { Search, Info, Paperclip, Send, Smile, X, File as FileIcon, Sparkles, Loader2 } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import MessageBubble from './MessageBubble';
 import { Message } from '@/mock/messages';
@@ -11,11 +10,14 @@ import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { summarizeChat, SummarizeChatOutput } from '@/ai/flows/summarize-chat-flow';
 
 const ChatArea: React.FC = () => {
   const { state, dispatch } = useAppContext();
   const [inputText, setInputText] = useState('');
   const [attachedFile, setAttachedFile] = useState<{ name: string; size: string; type: any } | null>(null);
+  const [isSummarizing, setIsSummarizing] = useState(false);
+  const [summary, setSummary] = useState<SummarizeChatOutput | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const activeConversationId = state.activeConversation?.id;
@@ -51,17 +53,42 @@ const ChatArea: React.FC = () => {
     setAttachedFile(null);
   };
 
-  const handleFileAttach = () => {
-    // Simulated file pick
-    setAttachedFile({
-      name: 'Design_Proposal_Mawby.pdf',
-      size: '1.2 MB',
-      type: 'pdf'
-    });
-    toast({
-      title: "File attached",
-      description: "Design_Proposal_Mawby.pdf is ready to send.",
-    });
+  const handleAIBySummarize = async () => {
+    if (activeMessages.length < 3) {
+      toast({
+        title: "Not enough data",
+        description: "Need at least a few messages to generate a meaningful summary.",
+      });
+      return;
+    }
+
+    setIsSummarizing(true);
+    setSummary(null);
+
+    try {
+      const messagesForAI = activeMessages.slice(-20).map(m => {
+        const sender = state.users.find(u => u.id === m.senderId);
+        return {
+          sender: sender?.name || 'Unknown',
+          text: m.content,
+          timestamp: m.timestamp
+        };
+      });
+
+      const result = await summarizeChat({
+        messages: messagesForAI,
+        context: state.activeConversation?.name || 'General Conversation'
+      });
+      setSummary(result);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "AI Summary Failed",
+        description: "Could not generate summary at this time.",
+      });
+    } finally {
+      setIsSummarizing(false);
+    }
   };
 
   if (!state.activeConversation) {
@@ -112,8 +139,17 @@ const ChatArea: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center gap-1">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="text-primary hover:bg-primary/10 gap-2"
+            onClick={handleAIBySummarize}
+            disabled={isSummarizing}
+          >
+            {isSummarizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            <span className="hidden sm:inline">AI Summary</span>
+          </Button>
           <button className="p-2 hover:bg-muted rounded-full transition-all text-muted-foreground"><Search className="h-4 w-4" /></button>
-          <button className="p-2 hover:bg-muted rounded-full transition-all text-muted-foreground"><Paperclip className="h-4 w-4" /></button>
           <button 
             onClick={() => dispatch({ type: 'TOGGLE_RIGHT_PANEL' })}
             className={cn('p-2 rounded-full transition-all', state.rightPanelOpen ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground')}
@@ -122,6 +158,35 @@ const ChatArea: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Summary Banner */}
+      {summary && (
+        <div className="m-4 p-4 bg-primary/5 border border-primary/20 rounded-xl relative animate-in fade-in slide-in-from-top-2">
+          <button 
+            onClick={() => setSummary(null)} 
+            className="absolute top-2 right-2 text-muted-foreground hover:text-primary"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          <div className="flex items-start gap-3">
+            <Sparkles className="h-5 w-5 text-primary mt-1 shrink-0" />
+            <div>
+              <h4 className="text-sm font-bold text-primary uppercase tracking-wider mb-1">AI Conversation Summary</h4>
+              <p className="text-sm text-foreground leading-relaxed">{summary.summary}</p>
+              {summary.actionItems.length > 0 && (
+                <div className="mt-3">
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Action Items</p>
+                  <ul className="list-disc list-inside space-y-0.5">
+                    {summary.actionItems.map((item, i) => (
+                      <li key={i} className="text-xs text-foreground">{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Message List */}
       <div className="flex-1 overflow-y-auto p-6 scrollbar-hide" ref={scrollRef}>
@@ -177,14 +242,11 @@ const ChatArea: React.FC = () => {
             />
             <div className="px-4 pb-3 flex items-center justify-between">
               <div className="flex items-center gap-1">
-                <button type="button" onClick={handleFileAttach} className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all">
+                <button type="button" className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all">
                   <Paperclip className="h-4 w-4" />
                 </button>
                 <button type="button" className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all">
                   <Smile className="h-4 w-4" />
-                </button>
-                <button type="button" className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all">
-                  <Users className="h-4 w-4" />
                 </button>
               </div>
               <button 
@@ -201,9 +263,6 @@ const ChatArea: React.FC = () => {
             </div>
           </form>
         </div>
-        <p className="text-[10px] text-muted-foreground text-center mt-3 uppercase tracking-tighter">
-          Shift + Enter for new line. Files will be shared with all members.
-        </p>
       </div>
     </div>
   );
