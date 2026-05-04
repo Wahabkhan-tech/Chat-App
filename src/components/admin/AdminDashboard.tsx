@@ -1,84 +1,71 @@
-
 "use client";
 
 import React, { useState, useCallback } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import KPICard from '../ui/KPICard';
-import { Users, Shield, MessageCircle, Activity, UserPlus, Users2, MoreVertical, Edit2, Trash2, ExternalLink } from 'lucide-react';
+import { Users, Shield, MessageCircle, Activity, UserPlus, Users2, MoreVertical, Edit2, Ban, CheckCircle, Eye, ShieldCheck, Download, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Avatar from '../ui/Avatar';
 import { Badge } from '@/components/ui/badge';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { User } from '@/mock/users';
-import { toast } from '@/hooks/use-toast';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import EditUserModal from '../modals/EditUserModal';
+import { Input } from '@/components/ui/input';
 
-interface AdminDashboardProps {
-  onCreateUser: () => void;
-  onCreateGroup: () => void;
-}
-
-const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateGroup }) => {
+const AdminDashboard: React.FC = () => {
   const { state, dispatch } = useAppContext();
-  const [userToDelete, setUserToDelete] = useState<User | null>(null);
-  const [userToEdit, setUserToEdit] = useState<User | null>(null);
+  const [userSearch, setUserSearch] = useState('');
+  const [activeTab, setActiveTab] = useState<'users' | 'groups'>('users');
 
-  const totalUsers = state.users.length;
-  const totalAdmins = state.users.filter(u => u.role === 'admin').length;
-  const onlineUsers = state.users.filter(u => u.status === 'online').length;
+  const totalUsers = state.users.filter(u => u.isActive).length;
+  const totalAdmins = state.users.filter(u => u.role === 'admin' && u.isActive).length;
+  const onlineUsers = state.users.filter(u => u.status === 'online' && u.isActive).length;
   const totalGroups = state.groups.length;
 
-  const handleDeleteUser = useCallback(() => {
-    if (userToDelete) {
-      const deletedName = userToDelete.name;
-      const id = userToDelete.id;
-      dispatch({ type: 'DELETE_USER', payload: id });
-      toast({
-        title: "User Deactivated",
-        description: `${deletedName} has been removed from the workspace.`,
-      });
-      // Explicitly clear state to prevent UI lock
-      setUserToDelete(null);
-    }
-  }, [userToDelete, dispatch]);
+  const filteredUsers = state.users.filter(u => 
+    u.name.toLowerCase().includes(userSearch.toLowerCase()) || 
+    u.email.toLowerCase().includes(userSearch.toLowerCase())
+  ).sort((a, b) => (a.isActive === b.isActive) ? 0 : a.isActive ? -1 : 1);
 
-  const handleCloseEditModal = useCallback((open: boolean) => {
-    if (!open) {
-      setUserToEdit(null);
-    }
-  }, []);
+  const handleDeactivate = (user: User) => {
+    dispatch({
+      type: 'OPEN_MODAL',
+      payload: {
+        type: 'confirm',
+        data: {
+          title: 'Deactivate User',
+          confirmStyle: 'danger',
+          requireName: user.name,
+          body: `Deactivating ${user.name} will prevent them from logging in and remove them from all groups. This can be reversed later.`,
+          confirmLabel: 'Deactivate Account',
+          onConfirm: async () => {
+            dispatch({ type: 'DEACTIVATE_USER', payload: user.id });
+            dispatch({ type: 'ADD_TOAST', payload: { message: `🔴 ${user.name} has been deactivated`, type: 'info' } });
+          }
+        }
+      }
+    });
+  };
 
-  const handleCloseDeleteDialog = useCallback((open: boolean) => {
-    if (!open) {
-      setUserToDelete(null);
-    }
-  }, []);
+  const handleReactivate = (user: User) => {
+    dispatch({ type: 'REACTIVATE_USER', payload: user.id });
+    dispatch({ type: 'ADD_TOAST', payload: { message: `🟢 ${user.name} has been reactivated`, type: 'success' } });
+  };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-background p-8 scrollbar-hide">
+    <div className="flex-1 overflow-y-auto bg-background p-8 scrollbar-hide animate-in fade-in duration-500">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
           <div>
-            <h1 className="text-3xl font-bold font-headline text-foreground tracking-tight">Admin Workspace</h1>
-            <p className="text-muted-foreground mt-1 text-sm font-medium uppercase tracking-wider opacity-70">Workspace Analytics & Member Management</p>
+            <h1 className="text-3xl font-bold font-headline text-foreground tracking-tight">Workspace Admin</h1>
+            <p className="text-muted-foreground mt-1 text-sm font-medium uppercase tracking-wider opacity-70">Member Directory & System Analytics</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2 border-primary text-primary hover:bg-primary/5 rounded-xl font-bold" onClick={onCreateGroup}>
-              <Users2 className="h-4 w-4" />
-              <span>Create Group</span>
+            <Button variant="outline" className="gap-2 border-border hover:bg-muted rounded-xl font-bold h-11" onClick={() => dispatch({ type: 'ADD_TOAST', payload: { message: 'Exporting user directory...', type: 'info' } })}>
+              <Download className="h-4 w-4" />
+              <span>Export CSV</span>
             </Button>
-            <Button className="gap-2 bg-primary text-white hover:bg-primary/90 rounded-xl font-bold shadow-md shadow-primary/20" onClick={onCreateUser}>
+            <Button className="gap-2 bg-primary text-white hover:bg-primary/90 rounded-xl font-bold h-11 shadow-lg shadow-primary/20" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'createUser' } })}>
               <UserPlus className="h-4 w-4" />
               <span>Add Member</span>
             </Button>
@@ -87,51 +74,76 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
 
         {/* KPI Row */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <KPICard title="Total Members" value={totalUsers} icon={Users} color="text-primary" />
+          <KPICard title="Active Members" value={totalUsers} icon={Users} color="text-primary" />
           <KPICard title="System Admins" value={totalAdmins} icon={Shield} color="text-secondary" />
           <KPICard title="Workspace Groups" value={totalGroups} icon={MessageCircle} color="text-accent" />
           <KPICard title="Online Now" value={onlineUsers} icon={Activity} color="text-green-500" />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Users Table */}
-          <div className="lg:col-span-2 bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col">
-            <div className="p-6 border-b border-border flex justify-between items-center bg-card/50">
-              <h2 className="text-lg font-bold font-headline text-foreground">Team Directory</h2>
+        <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col min-h-[500px]">
+          <div className="p-6 border-b border-border flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card/50">
+            <div className="flex gap-1 bg-muted p-1 rounded-xl">
+              <button 
+                onClick={() => setActiveTab('users')}
+                className={cn("px-4 py-2 text-xs font-bold rounded-lg transition-all", activeTab === 'users' ? "bg-card shadow-sm text-primary" : "text-muted-foreground hover:text-foreground")}
+              >
+                Team Directory
+              </button>
+              <button 
+                onClick={() => setActiveTab('groups')}
+                className={cn("px-4 py-2 text-xs font-bold rounded-lg transition-all", activeTab === 'groups' ? "bg-card shadow-sm text-primary" : "text-muted-foreground hover:text-foreground")}
+              >
+                Managed Groups
+              </button>
             </div>
-            <div className="overflow-x-auto flex-1">
+            
+            <div className="relative w-full md:w-80">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search by name or email..." 
+                className="pl-9 h-10 rounded-xl border-muted/30 text-sm"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            {activeTab === 'users' ? (
               <table className="w-full">
                 <thead>
                   <tr className="bg-muted/30 text-left">
                     <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Member</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Email</th>
                     <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Department</th>
-                    <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Role</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest text-center">Role</th>
                     <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Status</th>
                     <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {state.users.map(user => (
-                    <tr key={user.id} className="hover:bg-muted/20 transition-all group">
+                  {filteredUsers.map(user => (
+                    <tr key={user.id} className={cn('hover:bg-muted/20 transition-all group', !user.isActive && 'bg-muted/10')}>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-3">
-                          <Avatar name={user.name} src={user.avatar} size="sm" />
-                          <div>
+                          <Avatar name={user.name} src={user.avatar} size="sm" className={!user.isActive ? 'grayscale opacity-50' : ''} />
+                          <div className={cn(!user.isActive && 'opacity-60 italic')}>
                             <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">{user.name}</p>
-                            <p className="text-xs text-muted-foreground">{user.email}</p>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">{user.department}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground font-medium">{user.department}</td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground font-medium">{user.email}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground font-bold">{user.department}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center">
                         <Badge variant={user.role === 'admin' ? 'default' : 'secondary'} className={cn('text-[10px] font-bold tracking-wider', user.role === 'admin' ? 'bg-primary/10 text-primary border-none' : 'bg-muted/50 text-muted-foreground border-none')}>
                           {user.role.toUpperCase()}
                         </Badge>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <div className={cn('h-2 w-2 rounded-full ring-2 ring-background', user.status === 'online' ? 'bg-green-500' : 'bg-gray-300')} />
-                          <span className="text-xs text-foreground font-medium capitalize">{user.status}</span>
+                          <div className={cn('h-2 w-2 rounded-full ring-2 ring-background', !user.isActive ? 'bg-gray-400' : user.status === 'online' ? 'bg-green-500' : 'bg-gray-300')} />
+                          <span className="text-xs text-foreground font-medium capitalize">{!user.isActive ? 'Inactive' : user.status}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right">
@@ -139,17 +151,33 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
                           <DropdownMenuTrigger asChild>
                             <button className="p-2 hover:bg-muted rounded-xl transition-all"><MoreVertical className="h-4 w-4 text-muted-foreground" /></button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="bg-card border-border min-w-[160px] rounded-xl shadow-xl">
-                            <DropdownMenuItem className="gap-2 py-2.5 font-medium cursor-pointer" onClick={() => setUserToEdit(user)}>
-                              <Edit2 className="h-4 w-4 text-primary" /> Edit Profile
+                          <DropdownMenuContent align="end" className="bg-card border-border min-w-[180px] rounded-xl shadow-xl z-[var(--z-dropdown)]">
+                            <DropdownMenuItem className="gap-2 py-2.5 font-medium cursor-pointer">
+                              <Eye className="h-4 w-4 text-muted-foreground" /> View Profile
                             </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              className="gap-2 py-2.5 text-destructive font-medium cursor-pointer focus:bg-destructive/10" 
-                              onClick={() => setUserToDelete(user)}
-                              disabled={state.currentUser?.id === user.id}
-                            >
-                              <Trash2 className="h-4 w-4" /> Deactivate
+                            <DropdownMenuItem className="gap-2 py-2.5 font-medium cursor-pointer" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'editUser', data: { user } } })}>
+                              <Edit2 className="h-4 w-4 text-primary" /> Edit User
                             </DropdownMenuItem>
+                            <DropdownMenuItem className="gap-2 py-2.5 font-medium cursor-pointer">
+                              <ShieldCheck className="h-4 w-4 text-secondary" /> Change Role
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            {user.isActive ? (
+                              <DropdownMenuItem 
+                                className="gap-2 py-2.5 text-destructive font-medium cursor-pointer focus:bg-destructive/10" 
+                                onClick={() => handleDeactivate(user)}
+                                disabled={state.currentUser?.id === user.id}
+                              >
+                                <Ban className="h-4 w-4" /> Deactivate User
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem 
+                                className="gap-2 py-2.5 text-green-600 font-medium cursor-pointer focus:bg-green-50" 
+                                onClick={() => handleReactivate(user)}
+                              >
+                                <CheckCircle className="h-4 w-4" /> Reactivate User
+                              </DropdownMenuItem>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </td>
@@ -157,71 +185,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
                   ))}
                 </tbody>
               </table>
-            </div>
-          </div>
-
-          {/* Groups List */}
-          <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden h-fit flex flex-col">
-            <div className="p-6 border-b border-border bg-card/50 flex justify-between items-center">
-              <h2 className="text-lg font-bold font-headline text-foreground">Groups</h2>
-              <Badge variant="outline" className="rounded-full px-2 py-0 text-[10px] font-bold border-primary text-primary">{totalGroups}</Badge>
-            </div>
-            <div className="p-4 space-y-3">
-              {state.groups.map(group => (
-                <div key={group.id} className="p-4 border border-border rounded-xl hover:border-primary transition-all group cursor-pointer bg-background/50 hover:bg-card">
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-white font-bold shadow-sm group-hover:scale-105 transition-transform">
-                        {group.name[0]}
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="text-sm font-bold text-foreground truncate">{group.name}</h4>
-                        <p className="text-[10px] text-muted-foreground font-bold mt-0.5 uppercase tracking-widest">{group.members.length} members</p>
-                      </div>
-                    </div>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-8 w-8 text-muted-foreground group-hover:text-primary hover:bg-primary/10 rounded-lg transition-all"
-                      onClick={() => {
-                        dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: { type: 'group', id: group.id, name: group.name, avatar: group.avatar } });
-                      }}
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <p className="mt-3 text-xs text-muted-foreground line-clamp-2 leading-relaxed opacity-80">{group.description}</p>
-                </div>
-              ))}
-            </div>
+            ) : (
+              <div className="p-12 text-center flex flex-col items-center">
+                <MessageCircle className="h-12 w-12 text-muted-foreground/30 mb-4" />
+                <h3 className="text-lg font-bold">Group Management Coming Soon</h3>
+                <p className="text-sm text-muted-foreground max-w-sm mt-2">Centralized group controls for site administrators will allow for bulk member management and audit logs.</p>
+              </div>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Confirmation Dialog */}
-      <AlertDialog open={!!userToDelete} onOpenChange={handleCloseDeleteDialog}>
-        <AlertDialogContent className="rounded-2xl border-border bg-card shadow-2xl animate-in fade-in zoom-in-95">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-bold font-headline text-foreground">Deactivate Member?</AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-muted-foreground leading-relaxed">
-              This will immediately revoke access for <span className="font-bold text-primary">{userToDelete?.name}</span>. This action can be reversed by a system administrator later.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="mt-6 gap-2">
-            <AlertDialogCancel className="rounded-xl border-border font-bold">Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90 rounded-xl px-6 font-bold shadow-md shadow-destructive/20" onClick={handleDeleteUser}>
-              Confirm Deactivation
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Edit User Modal */}
-      <EditUserModal 
-        user={userToEdit} 
-        open={!!userToEdit} 
-        onOpenChange={handleCloseEditModal} 
-      />
     </div>
   );
 };

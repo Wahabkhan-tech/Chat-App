@@ -34,6 +34,15 @@
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 240 5.9% 90%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Z-Index Hierarchy per Spec */
+    --z-base: 0;
+    --z-sidebar: 10;
+    --z-header: 20;
+    --z-dropdown: 30;
+    --z-right-panel: 40;
+    --z-modal: 50;
+    --z-toast: 60;
   }
 
   .dark {
