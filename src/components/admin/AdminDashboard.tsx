@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import KPICard from '../ui/KPICard';
-import { Users, Shield, MessageCircle, Activity, UserPlus, Users2, MoreVertical, Edit2, Ban, CheckCircle, Eye, ShieldCheck, Download, Search } from 'lucide-react';
+import { Users, Shield, MessageCircle, Activity, UserPlus, Users2, MoreVertical, Edit2, Ban, CheckCircle, Eye, ShieldCheck, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Avatar from '../ui/Avatar';
 import { Badge } from '@/components/ui/badge';
@@ -61,9 +61,9 @@ const AdminDashboard: React.FC = () => {
             <p className="text-muted-foreground mt-1 text-sm font-medium uppercase tracking-wider opacity-70">Member Directory & System Analytics</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2 border-border hover:bg-muted rounded-xl font-bold h-11" onClick={() => dispatch({ type: 'ADD_TOAST', payload: { message: 'Exporting user directory...', type: 'info' } })}>
-              <Download className="h-4 w-4" />
-              <span>Export CSV</span>
+            <Button variant="outline" className="gap-2 border-border hover:bg-muted rounded-xl font-bold h-11" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'createGroup' } })}>
+              <Users2 className="h-4 w-4" />
+              <span>Create Group</span>
             </Button>
             <Button className="gap-2 bg-primary text-white hover:bg-primary/90 rounded-xl font-bold h-11 shadow-lg shadow-primary/20" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'createUser' } })}>
               <UserPlus className="h-4 w-4" />
@@ -188,8 +188,12 @@ const AdminDashboard: React.FC = () => {
             ) : (
               <div className="p-12 text-center flex flex-col items-center">
                 <MessageCircle className="h-12 w-12 text-muted-foreground/30 mb-4" />
-                <h3 className="text-lg font-bold">Group Management Coming Soon</h3>
-                <p className="text-sm text-muted-foreground max-w-sm mt-2">Centralized group controls for site administrators will allow for bulk member management and audit logs.</p>
+                <h3 className="text-lg font-bold">Group Management</h3>
+                <p className="text-sm text-muted-foreground max-w-sm mt-2 mb-6">Centralized group controls for site administrators allow for workspace organization.</p>
+                <Button className="gap-2 rounded-xl" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'createGroup' } })}>
+                  <Users2 className="h-4 w-4" />
+                  Create New Group
+                </Button>
               </div>
             )}
           </div>
