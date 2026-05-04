@@ -11,6 +11,7 @@ import Avatar from '../ui/Avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Loader2, Search, ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 const CreateGroupModal: React.FC = () => {
   const { state, dispatch } = useAppContext();
