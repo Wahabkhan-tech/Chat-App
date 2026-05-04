@@ -46,15 +46,15 @@ const SignInPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#f9fafb] relative overflow-hidden">
+    <div className="h-screen w-full flex items-center justify-center bg-[#f9fafb] relative overflow-hidden">
       {/* Radial Gradient Background */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(252,105,43,0.1)_0%,transparent_70%)]" />
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[radial-gradient(circle_at_center,rgba(254,80,106,0.05)_0%,transparent_70%)]" />
       
-      <div className="relative z-10 w-full max-w-md px-6">
-        <div className="bg-white p-10 rounded-2xl shadow-xl border border-border">
-          <div className="flex flex-col items-center mb-8">
-            <div className="w-20 h-20 bg-black rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-black/20 relative overflow-hidden border-2 border-primary/20">
+      <div className="relative z-10 w-full max-w-md px-6 flex flex-col items-center">
+        <div className="bg-white p-8 md:p-10 rounded-2xl shadow-xl border border-border w-full max-h-[90vh] overflow-y-auto scrollbar-hide">
+          <div className="flex flex-col items-center mb-6">
+            <div className="w-16 h-16 bg-black rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-black/20 relative overflow-hidden border-2 border-primary/20">
               {logoImage && (
                 <Image 
                   src={logoImage.imageUrl} 
@@ -65,20 +65,20 @@ const SignInPage: React.FC = () => {
                 />
               )}
             </div>
-            <h1 className="text-2xl font-bold font-headline text-foreground">Mawby Technologies</h1>
-            <p className="text-muted-foreground text-sm mt-1">Sign in to your workspace</p>
+            <h1 className="text-xl font-bold font-headline text-foreground">Mawby Technologies</h1>
+            <p className="text-muted-foreground text-xs mt-1 text-center">Sign in to your enterprise workspace</p>
           </div>
 
-          <form onSubmit={handleSignIn} className="space-y-6">
+          <form onSubmit={handleSignIn} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Work Email</Label>
+              <Label htmlFor="email" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Work Email</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="email"
                   type="email"
                   placeholder="name@mawbytec.com"
-                  className="pl-10"
+                  className="pl-10 h-11 text-sm border-muted"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -87,14 +87,14 @@ const SignInPage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password" title="Demo: admin123 or user123" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Password</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
-                  className="pl-10 pr-10"
+                  className="pl-10 pr-10 h-11 text-sm border-muted"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -110,18 +110,18 @@ const SignInPage: React.FC = () => {
             </div>
 
             {error && (
-              <div className="bg-red-50 text-red-500 text-xs p-3 rounded-lg border border-red-100 animate-in fade-in slide-in-from-top-1">
+              <div className="bg-red-50 text-red-500 text-[11px] p-3 rounded-lg border border-red-100 animate-in fade-in slide-in-from-top-1 text-center">
                 {error}
               </div>
             )}
 
-            <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-white py-6 text-lg rounded-xl transition-all">
+            <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-white h-11 font-bold rounded-xl transition-all shadow-md shadow-primary/20">
               Sign In
             </Button>
           </form>
 
           {/* Demo Credentials Hint */}
-          <div className="mt-6 p-4 bg-muted/50 rounded-xl border border-dashed border-border">
+          <div className="mt-6 p-4 bg-muted/30 rounded-xl border border-dashed border-border">
             <div className="flex items-center gap-2 mb-2 text-primary">
               <Info className="h-3 w-3" />
               <span className="text-[10px] font-bold uppercase tracking-wider">Demo Access</span>
@@ -129,29 +129,23 @@ const SignInPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-2">
               <button 
                 onClick={() => fillCredentials('admin')}
-                className="text-[10px] text-left p-2 bg-white rounded-lg border hover:border-primary transition-colors"
+                className="text-[10px] text-left p-2 bg-white rounded-lg border hover:border-primary transition-colors shadow-sm"
               >
-                <p className="font-bold">Admin Account</p>
-                <p className="text-muted-foreground">admin@mawbytec.com</p>
+                <p className="font-bold">Admin</p>
+                <p className="text-muted-foreground truncate">admin@mawbytec.com</p>
               </button>
               <button 
                 onClick={() => fillCredentials('user')}
-                className="text-[10px] text-left p-2 bg-white rounded-lg border hover:border-primary transition-colors"
+                className="text-[10px] text-left p-2 bg-white rounded-lg border hover:border-primary transition-colors shadow-sm"
               >
-                <p className="font-bold">User Account</p>
-                <p className="text-muted-foreground">user1@mawbytec.com</p>
+                <p className="font-bold">Member</p>
+                <p className="text-muted-foreground truncate">user1@mawbytec.com</p>
               </button>
             </div>
           </div>
-
-          <div className="mt-8 text-center">
-            <p className="text-xs text-muted-foreground">
-              Don't have an account? <span className="font-semibold text-primary cursor-pointer hover:underline">Contact your admin.</span>
-            </p>
-          </div>
         </div>
         
-        <div className="mt-8 text-center text-xs text-muted-foreground">
+        <div className="mt-4 text-center text-[10px] text-muted-foreground">
           © {new Date().getFullYear()} Mawby Technologies Teams. All rights reserved.
         </div>
       </div>
