@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -21,6 +22,9 @@ const KPICard: React.FC<KPICardProps> = ({
   description,
   className,
 }) => {
+  // Extract color name to generate background class safely
+  const colorName = color.split('-')[1] || 'primary';
+  
   return (
     <div className={cn('bg-card p-6 rounded-2xl shadow-sm border border-border transition-all hover:shadow-md', className)}>
       <div className="flex justify-between items-start">
@@ -29,7 +33,7 @@ const KPICard: React.FC<KPICardProps> = ({
           <h3 className={cn('text-3xl font-bold mt-2', color)}>{value}</h3>
           {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
         </div>
-        <div className={cn('p-3 rounded-xl bg-opacity-10', color.replace('text-', 'bg-'))}>
+        <div className={cn('p-3 rounded-xl flex items-center justify-center bg-muted/50')}>
           <Icon className={cn('h-6 w-6', color)} />
         </div>
       </div>

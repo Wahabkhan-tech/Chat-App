@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -15,6 +16,7 @@ import CreateUserModal from '../modals/CreateUserModal';
 import CreateGroupModal from '../modals/CreateGroupModal';
 import AddMemberModal from '../modals/AddMemberModal';
 import EditUserModal from '../modals/EditUserModal';
+import UserProfileModal from '../modals/UserProfileModal';
 import ConfirmModal from '../modals/ConfirmModal';
 import ForwardMessageModal from '../modals/ForwardMessageModal';
 import FilePreviewModal from '../modals/FilePreviewModal';
@@ -74,6 +76,7 @@ const AppShell: React.FC = () => {
       <CreateGroupModal />
       <AddMemberModal />
       <EditUserModal />
+      <UserProfileModal />
       <ConfirmModal />
       <FilePreviewModal />
       <ForwardMessageModal 

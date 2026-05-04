@@ -1,9 +1,10 @@
+
 "use client";
 
 import React, { useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import KPICard from '../ui/KPICard';
-import { Users, Shield, MessageCircle, Activity, UserPlus, Users2, MoreVertical, Edit2, Ban, CheckCircle, Eye, ShieldCheck, Search } from 'lucide-react';
+import { Users, Shield, MessageCircle, Activity, UserPlus, Users2, MoreVertical, Edit2, Ban, CheckCircle, Eye, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Avatar from '../ui/Avatar';
 import { Badge } from '@/components/ui/badge';
@@ -152,14 +153,14 @@ const AdminDashboard: React.FC = () => {
                             <button className="p-2 hover:bg-muted rounded-xl transition-all"><MoreVertical className="h-4 w-4 text-muted-foreground" /></button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="bg-card border-border min-w-[180px] rounded-xl shadow-xl z-[var(--z-dropdown)]">
-                            <DropdownMenuItem className="gap-2 py-2.5 font-medium cursor-pointer">
+                            <DropdownMenuItem 
+                              className="gap-2 py-2.5 font-medium cursor-pointer"
+                              onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'userProfile', data: { user } } })}
+                            >
                               <Eye className="h-4 w-4 text-muted-foreground" /> View Profile
                             </DropdownMenuItem>
                             <DropdownMenuItem className="gap-2 py-2.5 font-medium cursor-pointer" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'editUser', data: { user } } })}>
                               <Edit2 className="h-4 w-4 text-primary" /> Edit User
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="gap-2 py-2.5 font-medium cursor-pointer">
-                              <ShieldCheck className="h-4 w-4 text-secondary" /> Change Role
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {user.isActive ? (
