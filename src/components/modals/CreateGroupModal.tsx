@@ -66,7 +66,7 @@ const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ open, onOpenChange 
 
     toast({
       title: "Group created",
-      description: `Channel '${name}' is now active.`,
+      description: `The group '${name}' is now active.`,
     });
 
     setName('');

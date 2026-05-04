@@ -51,7 +51,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
             {logoImage && (
               <Image 
                 src={logoImage.imageUrl} 
-                alt="M" 
+                alt="Logo" 
                 fill 
                 className="object-contain p-2"
                 data-ai-hint={logoImage.imageHint}
@@ -121,7 +121,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
             activeTab === 'groups' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
           )}
         >
-          CHANNELS
+          GROUPS
           {activeTab === 'groups' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
         </button>
       </div>
@@ -192,7 +192,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
               onClick={onCreateGroup}
             >
               <Plus className="h-4 w-4" />
-              <span>Create Channel</span>
+              <span>Create Group</span>
             </Button>
           </>
         )}

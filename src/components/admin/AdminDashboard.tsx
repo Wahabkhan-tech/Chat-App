@@ -80,7 +80,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <KPICard title="Total Members" value={totalUsers} icon={Users} color="text-primary" />
           <KPICard title="System Admins" value={totalAdmins} icon={Shield} color="text-secondary" />
-          <KPICard title="Active Groups" value={totalGroups} icon={MessageCircle} color="text-accent" />
+          <KPICard title="Workspace Groups" value={totalGroups} icon={MessageCircle} color="text-accent" />
           <KPICard title="Online Now" value={onlineUsers} icon={Activity} color="text-green-500" />
         </div>
 
@@ -154,7 +154,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
           {/* Groups List */}
           <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden h-fit flex flex-col">
             <div className="p-6 border-b border-border bg-card/50 flex justify-between items-center">
-              <h2 className="text-lg font-bold font-headline text-foreground">Channels</h2>
+              <h2 className="text-lg font-bold font-headline text-foreground">Groups</h2>
               <Badge variant="outline" className="rounded-full px-2 py-0 text-[10px] font-bold border-primary text-primary">{totalGroups}</Badge>
             </div>
             <div className="p-4 space-y-3">
@@ -199,7 +199,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-6 gap-2">
-            <AlertDialogCancel className="rounded-xl border-border font-bold" onClick={handleCloseModals}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl border-border font-bold">Cancel</AlertDialogCancel>
             <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90 rounded-xl px-6 font-bold shadow-md shadow-destructive/20" onClick={handleDeleteUser}>
               Confirm Deactivation
             </AlertDialogAction>
