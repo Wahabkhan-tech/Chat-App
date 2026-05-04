@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -218,7 +217,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
             <Avatar name={state.currentUser?.name || ''} src={state.currentUser?.avatar} size="sm" status="online" showStatus />
             <div className="min-w-0">
               <p className="text-xs font-bold truncate text-foreground">{state.currentUser?.name}</p>
-              <p className="text-[9px] text-accent font-bold uppercase tracking-widest">Active Now</p>
+              <p className="text-[9px] text-green-600 font-bold uppercase tracking-widest">Active Now</p>
             </div>
           </div>
           <div className="flex gap-1 shrink-0">

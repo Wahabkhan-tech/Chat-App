@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -37,7 +36,7 @@ const Avatar: React.FC<AvatarProps> = ({
   };
 
   const statusColors = {
-    online: 'bg-accent',
+    online: 'bg-green-500',
     away: 'bg-yellow-400',
     offline: 'bg-gray-300',
     dnd: 'bg-destructive',

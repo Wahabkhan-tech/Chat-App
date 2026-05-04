@@ -308,6 +308,10 @@ const RightPanel: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              <div className="w-full mt-2 text-center">
+                <p className="text-[9px] text-green-600 font-bold uppercase tracking-widest">Active Now</p>
+              </div>
               
               <div className="w-full mt-8 flex gap-3">
                 <Button className="flex-1 rounded-xl h-11 bg-primary text-white hover:bg-primary/90">Message</Button>

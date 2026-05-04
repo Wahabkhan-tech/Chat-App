@@ -198,7 +198,7 @@ const ChatArea: React.FC = () => {
           )}
           <div>
             <h3 className="font-bold text-sm leading-tight text-foreground">{state.activeConversation.name}</h3>
-            <p className="text-[11px] text-accent font-semibold uppercase tracking-wider">
+            <p className="text-[11px] text-green-600 font-semibold uppercase tracking-wider">
               {state.activeConversation.type === 'dm' ? 'Online' : 'Group Chat'}
             </p>
           </div>
