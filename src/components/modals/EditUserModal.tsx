@@ -1,7 +1,7 @@
+
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAppContext } from '@/context/AppContext';
 import { User, UserRole } from '@/mock/users';
 import { toast } from '@/hooks/use-toast';
+import Modal from '../ui/Modal';
 
 const EditUserModal: React.FC = () => {
   const { state, dispatch } = useAppContext();
@@ -23,7 +24,7 @@ const EditUserModal: React.FC = () => {
   });
 
   useEffect(() => {
-    if (user) {
+    if (user && isOpen) {
       setFormData({
         name: user.name,
         email: user.email,
@@ -31,11 +32,12 @@ const EditUserModal: React.FC = () => {
         role: user.role,
       });
     }
-  }, [user]);
+  }, [user, isOpen]);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
+    setFormData({ name: '', email: '', department: '', role: 'user' });
     dispatch({ type: 'CLOSE_MODAL' });
-  };
+  }, [dispatch]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,69 +62,67 @@ const EditUserModal: React.FC = () => {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="sm:max-w-[450px] rounded-2xl bg-card border-border">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-bold font-headline text-foreground">Edit Team Member</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 py-4 text-foreground">
+    <Modal isOpen={isOpen} onClose={handleClose} title="Edit Team Member">
+      <form onSubmit={handleSubmit} className="p-6 pt-2 space-y-6">
+        <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="edit-name">Full Name</Label>
+            <Label htmlFor="edit-name" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Full Name</Label>
             <Input 
               id="edit-name" 
               placeholder="Arham Nawaz" 
               required 
               value={formData.name}
-              className="bg-muted/20 border-border"
+              className="rounded-xl border-border h-11"
               onChange={(e) => setFormData({...formData, name: e.target.value})}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-email">Work Email</Label>
+            <Label htmlFor="edit-email" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Work Email</Label>
             <Input 
               id="edit-email" 
               type="email" 
               placeholder="arham@mawbytec.com" 
               required 
               value={formData.email}
-              className="bg-muted/20 border-border"
+              className="rounded-xl border-border h-11"
               onChange={(e) => setFormData({...formData, email: e.target.value})}
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="edit-department">Department</Label>
+              <Label htmlFor="edit-department" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Department</Label>
               <Input 
                 id="edit-department" 
                 placeholder="Engineering" 
                 value={formData.department}
-                className="bg-muted/20 border-border"
+                className="rounded-xl border-border h-11"
                 onChange={(e) => setFormData({...formData, department: e.target.value})}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-role">Workspace Role</Label>
+              <Label htmlFor="edit-role" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Role</Label>
               <Select 
                 value={formData.role} 
                 onValueChange={(val: UserRole) => setFormData({...formData, role: val})}
               >
-                <SelectTrigger className="bg-muted/20 border-border">
+                <SelectTrigger className="rounded-xl border-border h-11">
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
-                <SelectContent className="bg-card border-border text-foreground">
+                <SelectContent className="rounded-xl">
                   <SelectItem value="user">User</SelectItem>
                   <SelectItem value="admin">Administrator</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
-          <DialogFooter className="pt-4 gap-2">
-            <Button type="button" variant="outline" className="rounded-xl border-border" onClick={handleClose}>Cancel</Button>
-            <Button type="submit" className="bg-primary hover:bg-primary/90 text-white rounded-xl px-8 shadow-lg shadow-primary/20">Save Changes</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </div>
+
+        <div className="flex gap-3 pt-4 border-t">
+          <Button type="button" variant="ghost" className="flex-1 rounded-xl font-bold" onClick={handleClose}>Cancel</Button>
+          <Button type="submit" className="flex-1 bg-primary hover:bg-primary/90 text-white rounded-xl font-bold h-11 shadow-lg shadow-primary/20">Save Changes</Button>
+        </div>
+      </form>
+    </Modal>
   );
 };
 

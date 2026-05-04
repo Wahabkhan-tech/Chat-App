@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect } from 'react';
@@ -13,14 +14,21 @@ interface ModalProps {
 }
 
 const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children, title, maxWidth = 'max-w-md' }) => {
+  // Hardened body lock management
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
+      // Ensure the body itself is interactive, but blocked by the backdrop
+      document.body.style.pointerEvents = 'auto';
     } else {
       document.body.style.overflow = '';
+      document.body.style.pointerEvents = '';
     }
+    
+    // Cleanup on unmount or close
     return () => {
       document.body.style.overflow = '';
+      document.body.style.pointerEvents = '';
     };
   }, [isOpen]);
 
@@ -36,17 +44,17 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children, title, maxWidt
 
   return (
     <div 
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4"
-      style={{ pointerEvents: 'all' }}
+      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4 overflow-hidden"
+      style={{ pointerEvents: 'auto' }}
     >
-      {/* Backdrop */}
+      {/* Backdrop - Explicitly clickable to close */}
       <div 
         className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200"
         onClick={onClose}
-        style={{ pointerEvents: 'all' }}
+        style={{ pointerEvents: 'auto' }}
       />
       
-      {/* Content */}
+      {/* Content - Blocks click propagation to backdrop */}
       <div 
         className={cn(
           "relative z-[51] bg-card text-card-foreground rounded-2xl shadow-2xl w-full animate-in zoom-in-95 duration-200 flex flex-col",
