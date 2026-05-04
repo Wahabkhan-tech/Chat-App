@@ -6,7 +6,7 @@ import { useAppContext } from '@/context/AppContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Eye, EyeOff, Lock, Mail, Info } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { mockUsers } from '@/mock/users';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -54,7 +54,7 @@ const SignInPage: React.FC = () => {
       <div className="relative z-10 w-full max-w-md px-6 flex flex-col items-center">
         <div className="bg-white p-8 md:p-10 rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-white/20 w-full flex flex-col items-center max-h-[95vh] overflow-y-auto scrollbar-hide">
           <div className="flex flex-col items-center mb-10 w-full">
-            {/* Logo Container based on provided image */}
+            {/* Logo Container */}
             <div className="w-48 h-24 border-2 border-black rounded-[40px] flex items-center justify-center mb-6 relative overflow-hidden bg-transparent">
                <div className="w-16 h-16 bg-black rounded-2xl flex items-center justify-center overflow-hidden">
                   {logoImage && (
@@ -124,7 +124,7 @@ const SignInPage: React.FC = () => {
             </Button>
           </form>
 
-          {/* Quick Demo Access for simplicity */}
+          {/* Quick Demo Access */}
           <div className="mt-8 flex gap-4 w-full">
             <button 
               onClick={() => fillCredentials('admin')}
@@ -145,11 +145,6 @@ const SignInPage: React.FC = () => {
         <div className="mt-8 text-center text-[10px] text-muted-foreground font-bold uppercase tracking-[0.2em] opacity-50">
           © {new Date().getFullYear()} Mawby Technologies Teams
         </div>
-      </div>
-      
-      {/* Floating Brand Mark as seen in reference */}
-      <div className="absolute bottom-8 left-8 w-10 h-10 bg-black rounded-full flex items-center justify-center shadow-xl">
-        <span className="text-white font-bold text-sm">N</span>
       </div>
     </div>
   );
