@@ -47,13 +47,13 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
       {/* Header */}
       <div className="p-4 border-b">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-8 h-8 bg-black rounded-lg flex items-center justify-center shadow-lg relative overflow-hidden shrink-0 border border-white/10">
+          <div className="w-10 h-10 bg-black rounded-lg flex items-center justify-center shadow-lg relative overflow-hidden shrink-0 border border-white/10">
             {logoImage && (
               <Image 
                 src={logoImage.imageUrl} 
                 alt="M" 
                 fill 
-                className="object-contain"
+                className="object-contain p-1.5"
                 data-ai-hint={logoImage.imageHint}
               />
             )}

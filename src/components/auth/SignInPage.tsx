@@ -54,13 +54,13 @@ const SignInPage: React.FC = () => {
       <div className="relative z-10 w-full max-w-md px-6">
         <div className="bg-white p-10 rounded-2xl shadow-xl border border-border">
           <div className="flex flex-col items-center mb-8">
-            <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-primary/20 relative overflow-hidden">
+            <div className="w-20 h-20 bg-black rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-black/20 relative overflow-hidden border-2 border-primary/20">
               {logoImage && (
                 <Image 
                   src={logoImage.imageUrl} 
                   alt="Mawby Logo" 
                   fill 
-                  className="object-cover" 
+                  className="object-contain p-2" 
                   data-ai-hint={logoImage.imageHint}
                 />
               )}
