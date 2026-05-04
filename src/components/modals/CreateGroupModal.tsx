@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useCallback } from 'react';
@@ -59,7 +60,6 @@ const CreateGroupModal: React.FC = () => {
     setTimeout(() => {
       dispatch({ type: 'CREATE_GROUP', payload: newGroup });
       
-      // System message
       dispatch({
         type: 'SEND_MESSAGE',
         payload: {
@@ -75,7 +75,6 @@ const CreateGroupModal: React.FC = () => {
         }
       });
 
-      // Notifications for others
       selectedMembers.forEach(uid => {
         dispatch({
           type: 'ADD_NOTIFICATION',
@@ -144,13 +143,12 @@ const CreateGroupModal: React.FC = () => {
           <ScrollArea className="h-48 rounded-xl border border-border bg-muted/5 p-2">
             <div className="space-y-1">
               {filteredUsers.map(user => (
-                <div 
+                <label 
                   key={user.id} 
                   className={cn(
                     "flex items-center justify-between p-2 rounded-xl transition-all cursor-pointer group",
                     selectedMembers.includes(user.id) ? "bg-primary/10" : "hover:bg-muted"
                   )}
-                  onClick={() => toggleMember(user.id)}
                 >
                   <div className="flex items-center gap-3">
                     <Avatar name={user.name} src={user.avatar} size="sm" />
@@ -161,10 +159,10 @@ const CreateGroupModal: React.FC = () => {
                   </div>
                   <Checkbox 
                     checked={selectedMembers.includes(user.id)}
-                    className="rounded-md h-5 w-5"
+                    className="rounded-md h-5 w-5 pointer-events-none"
                     onCheckedChange={() => toggleMember(user.id)}
                   />
-                </div>
+                </label>
               ))}
               {filteredUsers.length === 0 && (
                 <p className="text-center py-8 text-xs text-muted-foreground italic">No members found</p>

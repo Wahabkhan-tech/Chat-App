@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useCallback } from 'react';
@@ -109,13 +110,12 @@ const AddMemberModal: React.FC = () => {
           <ScrollArea className="h-64 rounded-xl border border-border bg-muted/5 p-2">
             <div className="space-y-1">
               {filteredUsers.map(user => (
-                <div 
+                <label 
                   key={user.id} 
                   className={cn(
                     "flex items-center justify-between p-2 rounded-xl transition-all cursor-pointer group",
                     selectedMembers.includes(user.id) ? "bg-primary/10" : "hover:bg-muted"
                   )}
-                  onClick={() => toggleMember(user.id)}
                 >
                   <div className="flex items-center gap-3">
                     <Avatar name={user.name} src={user.avatar} size="sm" />
@@ -126,10 +126,10 @@ const AddMemberModal: React.FC = () => {
                   </div>
                   <Checkbox 
                     checked={selectedMembers.includes(user.id)}
-                    className="rounded-md h-5 w-5"
+                    className="rounded-md h-5 w-5 pointer-events-none"
                     onCheckedChange={() => toggleMember(user.id)}
                   />
-                </div>
+                </label>
               ))}
               {filteredUsers.length === 0 && (
                 <div className="text-center py-12 flex flex-col items-center">
