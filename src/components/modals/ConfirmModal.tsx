@@ -1,16 +1,17 @@
 "use client";
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import Modal from '../ui/Modal';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const ConfirmModal: React.FC = () => {
   const { state, dispatch } = useAppContext();
-  const [confirmName, setConfirmName] = React.useState('');
-  const [isLoading, setIsLoading] = React.useState(false);
+  const [confirmName, setConfirmName] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   if (state.activeModal !== 'confirm' || !state.modalData) return null;
 
@@ -24,8 +25,13 @@ const ConfirmModal: React.FC = () => {
 
   const handleConfirm = async () => {
     setIsLoading(true);
-    await onConfirm();
-    handleClose();
+    try {
+      await onConfirm();
+    } catch (error) {
+      console.error("Confirmation action failed:", error);
+    } finally {
+      handleClose();
+    }
   };
 
   const isConfirmDisabled = (requireName && confirmName !== requireName) || isLoading;
@@ -45,7 +51,9 @@ const ConfirmModal: React.FC = () => {
 
         {requireName && (
           <div className="mb-6 text-left space-y-2">
-            <label className="text-xs font-bold text-muted-foreground uppercase">Type <span className="text-foreground">"{requireName}"</span> to confirm</label>
+            <label className="text-xs font-bold text-muted-foreground uppercase">
+              Type <span className="text-foreground">"{requireName}"</span> to confirm
+            </label>
             <Input 
               value={confirmName} 
               onChange={(e) => setConfirmName(e.target.value)} 

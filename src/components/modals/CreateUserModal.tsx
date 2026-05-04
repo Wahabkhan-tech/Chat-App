@@ -1,7 +1,6 @@
-
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,13 +10,10 @@ import { useAppContext } from '@/context/AppContext';
 import { User, UserRole } from '@/mock/users';
 import { toast } from '@/hooks/use-toast';
 
-interface CreateUserModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
+const CreateUserModal: React.FC = () => {
+  const { state, dispatch } = useAppContext();
+  const isOpen = state.activeModal === 'createUser';
 
-const CreateUserModal: React.FC<CreateUserModalProps> = ({ open, onOpenChange }) => {
-  const { dispatch } = useAppContext();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -25,6 +21,17 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({ open, onOpenChange })
     role: 'user' as UserRole,
     password: ''
   });
+
+  // Reset form when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setFormData({ name: '', email: '', department: '', role: 'user', password: '' });
+    }
+  }, [isOpen]);
+
+  const handleClose = () => {
+    dispatch({ type: 'CLOSE_MODAL' });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,17 +64,16 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({ open, onOpenChange })
       description: `${formData.name} has been added to the workspace.`,
     });
 
-    setFormData({ name: '', email: '', department: '', role: 'user', password: '' });
-    onOpenChange(false);
+    handleClose();
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[450px] rounded-2xl">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
+      <DialogContent className="sm:max-w-[450px] rounded-2xl bg-card border-border">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold font-headline">Add New Team Member</DialogTitle>
+          <DialogTitle className="text-2xl font-bold font-headline text-foreground">Add New Team Member</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <form onSubmit={handleSubmit} className="space-y-4 py-4 text-foreground">
           <div className="space-y-2">
             <Label htmlFor="name">Full Name</Label>
             <Input 
@@ -75,6 +81,7 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({ open, onOpenChange })
               placeholder="Arham Nawaz" 
               required 
               value={formData.name}
+              className="bg-muted/20 border-border"
               onChange={(e) => setFormData({...formData, name: e.target.value})}
             />
           </div>
@@ -86,6 +93,7 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({ open, onOpenChange })
               placeholder="arham@mawbytec.com" 
               required 
               value={formData.email}
+              className="bg-muted/20 border-border"
               onChange={(e) => setFormData({...formData, email: e.target.value})}
             />
           </div>
@@ -96,6 +104,7 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({ open, onOpenChange })
                 id="department" 
                 placeholder="Engineering" 
                 value={formData.department}
+                className="bg-muted/20 border-border"
                 onChange={(e) => setFormData({...formData, department: e.target.value})}
               />
             </div>
@@ -105,10 +114,10 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({ open, onOpenChange })
                 value={formData.role} 
                 onValueChange={(val: UserRole) => setFormData({...formData, role: val})}
               >
-                <SelectTrigger>
+                <SelectTrigger className="bg-muted/20 border-border">
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-card border-border text-foreground">
                   <SelectItem value="user">User</SelectItem>
                   <SelectItem value="admin">Administrator</SelectItem>
                 </SelectContent>
@@ -124,12 +133,13 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({ open, onOpenChange })
               required 
               minLength={6}
               value={formData.password}
+              className="bg-muted/20 border-border"
               onChange={(e) => setFormData({...formData, password: e.target.value})}
             />
           </div>
-          <DialogFooter className="pt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" className="bg-primary hover:bg-primary/90 text-white">Create User</Button>
+          <DialogFooter className="pt-4 gap-2">
+            <Button type="button" variant="outline" className="rounded-xl border-border" onClick={handleClose}>Cancel</Button>
+            <Button type="submit" className="bg-primary hover:bg-primary/90 text-white rounded-xl px-8 shadow-lg shadow-primary/20">Create User</Button>
           </DialogFooter>
         </form>
       </DialogContent>

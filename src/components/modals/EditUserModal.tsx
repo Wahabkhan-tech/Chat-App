@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -11,14 +10,11 @@ import { useAppContext } from '@/context/AppContext';
 import { User, UserRole } from '@/mock/users';
 import { toast } from '@/hooks/use-toast';
 
-interface EditUserModalProps {
-  user: User | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
+const EditUserModal: React.FC = () => {
+  const { state, dispatch } = useAppContext();
+  const isOpen = state.activeModal === 'editUser';
+  const user = state.modalData?.user as User | null;
 
-const EditUserModal: React.FC<EditUserModalProps> = ({ user, open, onOpenChange }) => {
-  const { dispatch } = useAppContext();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -36,6 +32,10 @@ const EditUserModal: React.FC<EditUserModalProps> = ({ user, open, onOpenChange 
       });
     }
   }, [user]);
+
+  const handleClose = () => {
+    dispatch({ type: 'CLOSE_MODAL' });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,18 +56,18 @@ const EditUserModal: React.FC<EditUserModalProps> = ({ user, open, onOpenChange 
       description: `${formData.name}'s information has been successfully updated.`,
     });
 
-    onOpenChange(false);
+    handleClose();
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="sm:max-w-[450px] rounded-2xl bg-card border-border">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold font-headline text-foreground">Edit Team Member</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <form onSubmit={handleSubmit} className="space-y-4 py-4 text-foreground">
           <div className="space-y-2">
-            <Label htmlFor="edit-name" className="text-foreground">Full Name</Label>
+            <Label htmlFor="edit-name">Full Name</Label>
             <Input 
               id="edit-name" 
               placeholder="Arham Nawaz" 
@@ -78,7 +78,7 @@ const EditUserModal: React.FC<EditUserModalProps> = ({ user, open, onOpenChange 
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-email" className="text-foreground">Work Email</Label>
+            <Label htmlFor="edit-email">Work Email</Label>
             <Input 
               id="edit-email" 
               type="email" 
@@ -91,7 +91,7 @@ const EditUserModal: React.FC<EditUserModalProps> = ({ user, open, onOpenChange 
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="edit-department" className="text-foreground">Department</Label>
+              <Label htmlFor="edit-department">Department</Label>
               <Input 
                 id="edit-department" 
                 placeholder="Engineering" 
@@ -101,7 +101,7 @@ const EditUserModal: React.FC<EditUserModalProps> = ({ user, open, onOpenChange 
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-role" className="text-foreground">Workspace Role</Label>
+              <Label htmlFor="edit-role">Workspace Role</Label>
               <Select 
                 value={formData.role} 
                 onValueChange={(val: UserRole) => setFormData({...formData, role: val})}
@@ -109,7 +109,7 @@ const EditUserModal: React.FC<EditUserModalProps> = ({ user, open, onOpenChange 
                 <SelectTrigger className="bg-muted/20 border-border">
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
-                <SelectContent className="bg-card border-border">
+                <SelectContent className="bg-card border-border text-foreground">
                   <SelectItem value="user">User</SelectItem>
                   <SelectItem value="admin">Administrator</SelectItem>
                 </SelectContent>
@@ -117,7 +117,7 @@ const EditUserModal: React.FC<EditUserModalProps> = ({ user, open, onOpenChange 
             </div>
           </div>
           <DialogFooter className="pt-4 gap-2">
-            <Button type="button" variant="outline" className="rounded-xl border-border" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="outline" className="rounded-xl border-border" onClick={handleClose}>Cancel</Button>
             <Button type="submit" className="bg-primary hover:bg-primary/90 text-white rounded-xl px-8 shadow-lg shadow-primary/20">Save Changes</Button>
           </DialogFooter>
         </form>

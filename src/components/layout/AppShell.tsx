@@ -61,14 +61,14 @@ const AppShell: React.FC = () => {
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <TopBar />
+        <TopBar onCreateUser={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'createUser' } })} />
         
         <div className="flex-1 flex overflow-hidden relative">
           {renderContent()}
         </div>
       </div>
 
-      {/* Global Modals Manager */}
+      {/* Global Modals Manager - These components now handle their own visibility via context */}
       <CreateUserModal />
       <CreateGroupModal />
       <AddMemberModal />
