@@ -1,4 +1,3 @@
-
 export type MessageType = 'text' | 'file';
 export type FileType = 'pdf' | 'pptx' | 'xlsx' | 'docx' | 'image';
 
@@ -25,6 +24,8 @@ export const mockMessages: Record<string, Message[]> = {
     { id: 'm1', senderId: 'u1', content: 'Hey Sara! Can you share the latest design files?', timestamp: '2024-05-10T09:00:00Z', type: 'text', reactions: [] },
     { id: 'm2', senderId: 'u2', content: 'Sure! Uploading them now.', timestamp: '2024-05-10T09:01:00Z', type: 'text', reactions: [] },
     { id: 'm3', senderId: 'u2', content: 'Brand_Guidelines_v3.pdf', timestamp: '2024-05-10T09:02:00Z', type: 'file', fileType: 'pdf', fileSize: '3.2 MB', reactions: [] },
+    { id: 'msg_img1', senderId: 'u2', content: 'Team_Outing.jpg', timestamp: '2024-05-10T10:00:00Z', type: 'file', fileType: 'image', fileSize: '1.2 MB', reactions: [] },
+    { id: 'msg_link1', senderId: 'u2', content: 'Check the design system here: https://www.figma.com/file/abc123', timestamp: '2024-05-10T10:05:00Z', type: 'text', reactions: [] },
     { id: 'm4', senderId: 'u1', content: 'Perfect, thank you! 🙌', timestamp: '2024-05-10T09:03:00Z', type: 'text', reactions: [{ emoji: '❤️', users: ['u2'] }] },
     { id: 'm5', senderId: 'u2', content: 'Also, the sprint board is updated. Check Figma when you get a chance.', timestamp: '2024-05-10T09:10:00Z', type: 'text', reactions: [] },
     { id: 'm6', senderId: 'u1', content: 'On it! Will review before standup.', timestamp: '2024-05-10T09:12:00Z', type: 'text', reactions: [] },
@@ -44,6 +45,7 @@ export const mockMessages: Record<string, Message[]> = {
     { id: 'gm2', senderId: 'u4', content: "Excited to be here. Let's crush it this sprint!", timestamp: '2024-04-01T09:10:00Z', type: 'text', reactions: [] },
     { id: 'gm3', senderId: 'u2', content: 'Sprint board is ready. Sharing now.', timestamp: '2024-04-01T09:15:00Z', type: 'text', reactions: [] },
     { id: 'gm4', senderId: 'u2', content: 'Sprint_Board_Q2.xlsx', timestamp: '2024-04-01T09:16:00Z', type: 'file', fileType: 'xlsx', fileSize: '420 KB', reactions: [] },
+    { id: 'gm_img1', senderId: 'u4', content: 'Architecture_Diagram.png', timestamp: '2024-04-05T11:00:00Z', type: 'file', fileType: 'image', fileSize: '2.1 MB', reactions: [] },
     { id: 'gm5', senderId: 'u1', content: 'Daily standup at 10 AM. Be there! ✅', timestamp: '2024-04-02T09:00:00Z', type: 'text', reactions: [{ emoji: '✅', users: ['u2', 'u4'] }] },
     { id: 'gm6', senderId: 'u4', content: 'Working on auth module today. Will push PR by EOD.', timestamp: '2024-04-02T10:30:00Z', type: 'text', reactions: [] },
     { id: 'gm7', senderId: 'u1', content: 'API_Docs_v2.pdf', timestamp: '2024-04-03T11:00:00Z', type: 'file', fileType: 'pdf', fileSize: '5.1 MB', reactions: [] },

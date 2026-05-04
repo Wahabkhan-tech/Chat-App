@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -35,7 +34,7 @@ const ChatArea: React.FC = () => {
   );
 
   useEffect(() => {
-    if (scrollRef.current) {
+    if (scrollRef.current && !localSearch) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [activeMessages.length, activeConversationId]);
@@ -167,7 +166,7 @@ const ChatArea: React.FC = () => {
 
   return (
     <div 
-      className={cn("flex-1 flex flex-col bg-background overflow-hidden relative", isDragging && "bg-primary/5")}
+      className={cn("flex-1 flex flex-col bg-background overflow-hidden relative transition-all", isDragging && "bg-primary/5")}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
@@ -182,7 +181,7 @@ const ChatArea: React.FC = () => {
       )}
 
       {/* Chat Header */}
-      <div className="h-16 border-b border-border bg-card text-card-foreground flex items-center justify-between px-6 shrink-0">
+      <div className="h-14 border-b border-border bg-card text-card-foreground flex items-center justify-between px-6 shrink-0 z-20">
         <div className="flex items-center gap-3">
           {state.activeConversation.type === 'dm' ? (
             <Avatar 
@@ -193,7 +192,7 @@ const ChatArea: React.FC = () => {
               showStatus 
             />
           ) : (
-            <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-white font-bold">
+            <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-white font-bold shadow-sm">
               {state.activeConversation.name[0]}
             </div>
           )}
@@ -208,7 +207,7 @@ const ChatArea: React.FC = () => {
           <Button 
             variant="ghost" 
             size="sm" 
-            className="text-primary hover:bg-primary/10 gap-2"
+            className="text-primary hover:bg-primary/10 gap-2 h-9 px-3"
             onClick={handleAIBySummarize}
             disabled={isSummarizing}
           >
@@ -217,13 +216,13 @@ const ChatArea: React.FC = () => {
           </Button>
           <button 
             onClick={() => setIsSearchVisible(!isSearchVisible)}
-            className={cn('p-2 rounded-full transition-all', isSearchVisible ? 'bg-muted text-primary' : 'hover:bg-muted text-muted-foreground')}
+            className={cn('p-2 rounded-full transition-all h-9 w-9 flex items-center justify-center', isSearchVisible ? 'bg-muted text-primary' : 'hover:bg-muted text-muted-foreground')}
           >
             <Search className="h-4 w-4" />
           </button>
           <button 
             onClick={() => dispatch({ type: 'TOGGLE_RIGHT_PANEL' })}
-            className={cn('p-2 rounded-full transition-all', state.rightPanelOpen ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground')}
+            className={cn('p-2 rounded-full transition-all h-9 w-9 flex items-center justify-center', state.rightPanel.open ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground')}
           >
             <Info className="h-4 w-4" />
           </button>
@@ -283,7 +282,7 @@ const ChatArea: React.FC = () => {
       )}
 
       {/* Message List */}
-      <div className="flex-1 overflow-y-auto p-6 scrollbar-hide" ref={scrollRef}>
+      <div className="flex-1 overflow-y-auto p-6 scrollbar-hide scroll-smooth" ref={scrollRef}>
         {activeMessages.length === 0 && localSearch && (
           <div className="flex flex-col items-center justify-center py-10 opacity-50">
             <Search className="h-10 w-10 mb-2" />
@@ -300,11 +299,12 @@ const ChatArea: React.FC = () => {
               <div className="h-px flex-1 bg-border" />
             </div>
             {messages.map((msg, idx) => (
-              <MessageBubble 
-                key={msg.id} 
-                message={msg} 
-                isFirstInGroup={idx === 0 || messages[idx - 1].senderId !== msg.senderId}
-              />
+              <div key={msg.id} id={`msg-${msg.id}`} className="transition-colors duration-1000">
+                <MessageBubble 
+                  message={msg} 
+                  isFirstInGroup={idx === 0 || messages[idx - 1].senderId !== msg.senderId}
+                />
+              </div>
             ))}
           </div>
         ))}

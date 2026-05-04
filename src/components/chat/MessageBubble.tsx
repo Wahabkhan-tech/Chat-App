@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -119,12 +118,20 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
           </div>
         )}
         
-        <div className={cn(
-          'p-3 px-4 shadow-sm border relative',
-          isMe 
-            ? 'bg-primary text-primary-foreground border-primary rounded-2xl rounded-tr-none' 
-            : 'bg-card text-card-foreground border-border rounded-2xl rounded-tl-none'
-        )}>
+        <div 
+          onClick={() => {
+            if (message.fileType === 'image') {
+              dispatch({ type: 'OPEN_LIGHTBOX', payload: { items: [{ id: message.id, url: `https://picsum.photos/seed/${message.id}/800/600`, fileName: message.content, timestamp: message.timestamp, senderId: message.senderId }], index: 0 } });
+            }
+          }}
+          className={cn(
+            'p-3 px-4 shadow-sm border relative cursor-default',
+            isMe 
+              ? 'bg-primary text-primary-foreground border-primary rounded-2xl rounded-tr-none' 
+              : 'bg-card text-card-foreground border-border rounded-2xl rounded-tl-none',
+            message.fileType === 'image' && 'cursor-pointer hover:brightness-95'
+          )}
+        >
           {message.type === 'text' ? (
             <p className="text-sm whitespace-pre-wrap">{message.content}</p>
           ) : (
@@ -133,7 +140,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
               type={message.fileType!} 
               size={message.fileSize!} 
               previewUrl={message.fileType === 'image' ? `https://picsum.photos/seed/${message.id}/400/300` : undefined}
-              className="border-none bg-transparent p-0 shadow-none text-inherit"
+              className="border-none bg-transparent p-0 shadow-none text-inherit pointer-events-none"
             />
           )}
           
@@ -147,7 +154,10 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
                 return (
                   <button 
                     key={i} 
-                    onClick={() => handleReaction(r.emoji)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleReaction(r.emoji);
+                    }}
                     className={cn(
                       "px-2 py-0.5 rounded-full text-[10px] flex items-center gap-1 border transition-all",
                       hasReacted 

@@ -8,7 +8,7 @@ import { SharedFile, mockFiles } from '@/mock/files';
 
 export type ConversationType = 'dm' | 'group';
 export type ThemePreference = 'light' | 'dark' | 'system';
-export type ModalType = 'createGroup' | 'createUser' | 'editUser' | 'addMember' | 'confirm' | 'editGroup' | null;
+export type ModalType = 'createGroup' | 'createUser' | 'editUser' | 'addMember' | 'confirm' | 'editGroup' | 'filePreview' | null;
 
 export interface ActiveConversation {
   type: ConversationType;
@@ -31,6 +31,17 @@ export interface Toast {
   type: 'success' | 'error' | 'info';
 }
 
+export interface RightPanelState {
+  open: boolean;
+  activeTab: 'members' | 'about' | 'media' | 'files' | 'links';
+  mediaView: 'grid' | 'list';
+  mediaFilter: 'all' | 'images' | 'videos' | 'gifs';
+  filesView: 'list' | 'grid';
+  filesFilter: 'all' | 'pdf' | 'word' | 'excel' | 'powerpoint' | 'images' | 'other';
+  filesSort: 'newest' | 'oldest' | 'largest' | 'smallest' | 'nameAZ' | 'nameZA';
+  linksFilter: 'all' | 'websites' | 'docs' | 'videos';
+}
+
 interface AppState {
   currentUser: User | null;
   isAuthenticated: boolean;
@@ -40,7 +51,7 @@ interface AppState {
   sharedFiles: SharedFile[];
   activeConversation: ActiveConversation | null;
   searchQuery: string;
-  rightPanelOpen: boolean;
+  rightPanel: RightPanelState;
   notifications: AppNotification[];
   theme: ThemePreference;
   replyingTo: Message | null;
@@ -48,6 +59,11 @@ interface AppState {
   activeModal: ModalType;
   modalData: any;
   toasts: Toast[];
+  lightbox: {
+    open: boolean;
+    currentIndex: number;
+    items: any[];
+  };
 }
 
 type AppAction =
@@ -65,9 +81,20 @@ type AppAction =
   | { type: 'DEMOTE_FROM_ADMIN'; payload: { groupId: string; userId: string } }
   | { type: 'DELETE_GROUP'; payload: string }
   | { type: 'SEND_MESSAGE'; payload: { conversationId: string; message: Message } }
+  | { type: 'DELETE_MESSAGE'; payload: { conversationId: string; messageId: string } }
   | { type: 'SET_ACTIVE_CONVERSATION'; payload: ActiveConversation | null }
   | { type: 'SET_SEARCH_QUERY'; payload: string }
   | { type: 'TOGGLE_RIGHT_PANEL'; payload?: boolean }
+  | { type: 'SET_RIGHT_PANEL_TAB'; payload: RightPanelState['activeTab'] }
+  | { type: 'SET_MEDIA_VIEW'; payload: RightPanelState['mediaView'] }
+  | { type: 'SET_MEDIA_FILTER'; payload: RightPanelState['mediaFilter'] }
+  | { type: 'SET_FILES_VIEW'; payload: RightPanelState['filesView'] }
+  | { type: 'SET_FILES_FILTER'; payload: RightPanelState['filesFilter'] }
+  | { type: 'SET_FILES_SORT'; payload: RightPanelState['filesSort'] }
+  | { type: 'SET_LINKS_FILTER'; payload: RightPanelState['linksFilter'] }
+  | { type: 'OPEN_LIGHTBOX'; payload: { items: any[]; index: number } }
+  | { type: 'CLOSE_LIGHTBOX' }
+  | { type: 'NAVIGATE_LIGHTBOX'; payload: number }
   | { type: 'MARK_NOTIFICATIONS_READ' }
   | { type: 'ADD_NOTIFICATION'; payload: AppNotification }
   | { type: 'SET_THEME'; payload: ThemePreference }
@@ -77,18 +104,28 @@ type AppAction =
   | { type: 'CLOSE_MODAL' }
   | { type: 'ADD_TOAST'; payload: Omit<Toast, 'id'> }
   | { type: 'REMOVE_TOAST'; payload: number }
-  | { type: 'ADD_REACTION'; payload: { conversationId: string; messageId: string; emoji: string; userId: string } };
+  | { type: 'ADD_REACTION'; payload: { conversationId: string; messageId: string; emoji: string; userId: string } }
+  | { type: 'TOGGLE_MUTE_GROUP'; payload: string };
 
 const initialState: AppState = {
   currentUser: null,
   isAuthenticated: false,
   users: mockUsers.map(u => ({ ...u, isActive: true })),
-  groups: mockGroups.map(g => ({ ...g, admins: g.admins || [g.adminId] })),
+  groups: mockGroups.map(g => ({ ...g, admins: g.admins || [g.adminId], muted: false })),
   messages: mockMessages,
   sharedFiles: mockFiles,
   activeConversation: null,
   searchQuery: '',
-  rightPanelOpen: false,
+  rightPanel: {
+    open: false,
+    activeTab: 'about',
+    mediaView: 'grid',
+    mediaFilter: 'all',
+    filesView: 'list',
+    filesFilter: 'all',
+    filesSort: 'newest',
+    linksFilter: 'all',
+  },
   notifications: [],
   theme: 'light',
   replyingTo: null,
@@ -96,6 +133,11 @@ const initialState: AppState = {
   activeModal: null,
   modalData: null,
   toasts: [],
+  lightbox: {
+    open: false,
+    currentIndex: 0,
+    items: [],
+  },
 };
 
 const appReducer = (state: AppState, action: AppAction): AppState => {
@@ -205,8 +247,23 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         replyingTo: null,
       };
     }
+    case 'DELETE_MESSAGE': {
+      const { conversationId, messageId } = action.payload;
+      return {
+        ...state,
+        messages: {
+          ...state.messages,
+          [conversationId]: (state.messages[conversationId] || []).filter(m => m.id !== messageId)
+        }
+      };
+    }
     case 'SET_ACTIVE_CONVERSATION':
-      return { ...state, activeConversation: action.payload, replyingTo: null };
+      return { 
+        ...state, 
+        activeConversation: action.payload, 
+        replyingTo: null,
+        rightPanel: { ...state.rightPanel, activeTab: action.payload?.type === 'group' ? 'members' : 'about' }
+      };
     case 'OPEN_MODAL':
       return { ...state, activeModal: action.payload.type, modalData: action.payload.data };
     case 'CLOSE_MODAL':
@@ -218,7 +275,29 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     case 'SET_SEARCH_QUERY':
       return { ...state, searchQuery: action.payload };
     case 'TOGGLE_RIGHT_PANEL':
-      return { ...state, rightPanelOpen: action.payload ?? !state.rightPanelOpen };
+      return { ...state, rightPanel: { ...state.rightPanel, open: action.payload ?? !state.rightPanel.open } };
+    case 'SET_RIGHT_PANEL_TAB':
+      return { ...state, rightPanel: { ...state.rightPanel, activeTab: action.payload } };
+    case 'SET_MEDIA_VIEW':
+      return { ...state, rightPanel: { ...state.rightPanel, mediaView: action.payload } };
+    case 'SET_MEDIA_FILTER':
+      return { ...state, rightPanel: { ...state.rightPanel, mediaFilter: action.payload } };
+    case 'SET_FILES_VIEW':
+      return { ...state, rightPanel: { ...state.rightPanel, filesView: action.payload } };
+    case 'SET_FILES_FILTER':
+      return { ...state, rightPanel: { ...state.rightPanel, filesFilter: action.payload } };
+    case 'SET_FILES_SORT':
+      return { ...state, rightPanel: { ...state.rightPanel, filesSort: action.payload } };
+    case 'SET_LINKS_FILTER':
+      return { ...state, rightPanel: { ...state.rightPanel, linksFilter: action.payload } };
+    case 'OPEN_LIGHTBOX':
+      return { ...state, lightbox: { open: true, items: action.payload.items, currentIndex: action.payload.index } };
+    case 'CLOSE_LIGHTBOX':
+      return { ...state, lightbox: { ...state.lightbox, open: false } };
+    case 'NAVIGATE_LIGHTBOX': {
+      const newIndex = (state.lightbox.currentIndex + action.payload + state.lightbox.items.length) % state.lightbox.items.length;
+      return { ...state, lightbox: { ...state.lightbox, currentIndex: newIndex } };
+    }
     case 'MARK_NOTIFICATIONS_READ':
       return { ...state, notifications: state.notifications.map((n) => ({ ...n, read: true })) };
     case 'ADD_NOTIFICATION':
@@ -229,6 +308,11 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       return { ...state, replyingTo: action.payload };
     case 'SET_FORWARDING_MESSAGE':
       return { ...state, forwardingMessage: action.payload };
+    case 'TOGGLE_MUTE_GROUP':
+      return {
+        ...state,
+        groups: state.groups.map(g => g.id === action.payload ? { ...g, muted: !g.muted } : g)
+      };
     case 'ADD_REACTION': {
       const { conversationId, messageId, emoji, userId } = action.payload;
       const conversationMessages = state.messages[conversationId] || [];

@@ -17,6 +17,7 @@ import AddMemberModal from '../modals/AddMemberModal';
 import EditUserModal from '../modals/EditUserModal';
 import ConfirmModal from '../modals/ConfirmModal';
 import ForwardMessageModal from '../modals/ForwardMessageModal';
+import FilePreviewModal from '../modals/FilePreviewModal';
 import ToastContainer from '../ui/Toast';
 
 export type AppView = 'chat' | 'admin' | 'files' | 'settings';
@@ -33,7 +34,7 @@ const AppShell: React.FC = () => {
         return (
           <>
             <ChatArea />
-            {state.rightPanelOpen && <RightPanel />}
+            <RightPanel />
           </>
         );
       case 'admin':
@@ -68,12 +69,13 @@ const AppShell: React.FC = () => {
         </div>
       </div>
 
-      {/* Global Modals Manager - These components now handle their own visibility via context */}
+      {/* Global Modals Manager */}
       <CreateUserModal />
       <CreateGroupModal />
       <AddMemberModal />
       <EditUserModal />
       <ConfirmModal />
+      <FilePreviewModal />
       <ForwardMessageModal 
         open={!!state.forwardingMessage} 
         onOpenChange={(open) => !open && dispatch({ type: 'SET_FORWARDING_MESSAGE', payload: null })} 
