@@ -41,19 +41,28 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
 
   const handleDeleteUser = useCallback(() => {
     if (userToDelete) {
+      const deletedName = userToDelete.name;
       const id = userToDelete.id;
       dispatch({ type: 'DELETE_USER', payload: id });
       toast({
         title: "User Deactivated",
-        description: `${userToDelete.name} has been removed from the workspace.`,
+        description: `${deletedName} has been removed from the workspace.`,
       });
+      // Explicitly clear state to prevent UI lock
       setUserToDelete(null);
     }
   }, [userToDelete, dispatch]);
 
-  const handleCloseModals = useCallback(() => {
-    setUserToDelete(null);
-    setUserToEdit(null);
+  const handleCloseEditModal = useCallback((open: boolean) => {
+    if (!open) {
+      setUserToEdit(null);
+    }
+  }, []);
+
+  const handleCloseDeleteDialog = useCallback((open: boolean) => {
+    if (!open) {
+      setUserToDelete(null);
+    }
   }, []);
 
   return (
@@ -190,7 +199,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
       </div>
 
       {/* Confirmation Dialog */}
-      <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
+      <AlertDialog open={!!userToDelete} onOpenChange={handleCloseDeleteDialog}>
         <AlertDialogContent className="rounded-2xl border-border bg-card shadow-2xl animate-in fade-in zoom-in-95">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-bold font-headline text-foreground">Deactivate Member?</AlertDialogTitle>
@@ -211,9 +220,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onCreateUser, onCreateG
       <EditUserModal 
         user={userToEdit} 
         open={!!userToEdit} 
-        onOpenChange={(open) => {
-          if (!open) handleCloseModals();
-        }} 
+        onOpenChange={handleCloseEditModal} 
       />
     </div>
   );
