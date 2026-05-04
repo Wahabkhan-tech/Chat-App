@@ -89,18 +89,12 @@ const RightPanel: React.FC = () => {
   const conversation = state.activeConversation;
   const panel = state.rightPanel;
 
-  if (!conversation) return null;
-
-  const handleClose = () => dispatch({ type: 'TOGGLE_RIGHT_PANEL', payload: false });
-  const isGroup = conversation.type === 'group';
-  const group = isGroup ? state.groups.find(g => g.id === conversation.id) : null;
-  const isAdmin = (uid: string) => group?.admins.includes(uid) || state.currentUser?.role === 'admin';
-  const isMeAdmin = state.currentUser ? isAdmin(state.currentUser.id) : false;
-
-  // Selectors
-  const messages = state.messages[conversation.id] || [];
+  // Selectors - Move all hooks before any conditional returns
+  const conversationId = conversation?.id;
+  const messages = conversationId ? state.messages[conversationId] || [] : [];
   
   const mediaItems = useMemo(() => {
+    if (!conversationId) return [];
     return messages
       .filter(m => m.type === 'file' && m.fileType === 'image')
       .map(m => ({
@@ -112,9 +106,10 @@ const RightPanel: React.FC = () => {
         timestamp: m.timestamp,
         senderId: m.senderId
       }));
-  }, [messages]);
+  }, [messages, conversationId]);
 
   const fileItems = useMemo(() => {
+    if (!conversationId) return [];
     return messages
       .filter(m => m.type === 'file' && m.fileType !== 'image')
       .map(m => ({
@@ -125,11 +120,21 @@ const RightPanel: React.FC = () => {
         timestamp: m.timestamp,
         senderId: m.senderId
       }));
-  }, [messages]);
+  }, [messages, conversationId]);
 
   const linksItems = useMemo(() => {
-    return mockLinks.filter(l => l.conversationId === conversation.id);
-  }, [conversation.id]);
+    if (!conversationId) return [];
+    return mockLinks.filter(l => l.conversationId === conversationId);
+  }, [conversationId]);
+
+  // Early return after hooks to comply with Rules of Hooks
+  if (!conversation) return null;
+
+  const handleClose = () => dispatch({ type: 'TOGGLE_RIGHT_PANEL', payload: false });
+  const isGroup = conversation.type === 'group';
+  const group = isGroup ? state.groups.find(g => g.id === conversation.id) : null;
+  const isAdmin = (uid: string) => group?.admins.includes(uid) || state.currentUser?.role === 'admin';
+  const isMeAdmin = state.currentUser ? isAdmin(state.currentUser.id) : false;
 
   const handleJumpToMessage = (messageId: string) => {
     const element = document.getElementById(`msg-${messageId}`);
