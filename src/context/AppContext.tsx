@@ -21,7 +21,7 @@ export interface ActiveConversation {
 
 export interface AppNotification {
   id: string;
-  type: 'dm_message' | 'group_message' | 'mention' | 'group_added' | 'kicked' | 'promoted' | 'broadcast' | 'user_joined';
+  type: 'dm_message' | 'group_message' | 'mention' | 'group_added' | 'kicked' | 'promoted' | 'demoted' | 'broadcast' | 'user_joined';
   recipientId: string;
   senderId?: string;
   conversationId?: string;
@@ -42,12 +42,14 @@ export interface Toast {
 export interface ConversationMeta {
   muted: boolean;
   muteUntil: string | null;
+  mutedAt: string | null;
   pinned: boolean;
   pinnedAt: string | null;
   blocked: boolean;
+  blockedAt: string | null;
   hidden: boolean;
   unreadCount: number;
-  hasMention: boolean;
+  hasUnreadMention: boolean;
 }
 
 interface AppState {
@@ -109,7 +111,7 @@ type AppAction =
   | { type: 'SET_ACTIVE_CONVERSATION'; payload: ActiveConversation | null }
   | { type: 'PIN_CONVERSATION'; payload: string }
   | { type: 'UNPIN_CONVERSATION'; payload: string }
-  | { type: 'MUTE_CONVERSATION'; payload: { id: string; until: string | null } }
+  | { type: 'MUTE_CONVERSATION'; payload: { conversationId: string; muteUntil: string | null } }
   | { type: 'UNMUTE_CONVERSATION'; payload: string }
   | { type: 'BLOCK_USER'; payload: string }
   | { type: 'UNBLOCK_USER'; payload: string }
@@ -127,13 +129,15 @@ type AppAction =
   | { type: 'SET_RIGHT_PANEL_TAB'; payload: AppState['rightPanel']['activeTab'] }
   | { type: 'SET_MEDIA_VIEW'; payload: AppState['rightPanel']['mediaView'] }
   | { type: 'SET_FILES_SORT'; payload: AppState['rightPanel']['filesSort'] }
-  | { type: 'TOGGLE_MUTE_GROUP'; payload: string }
   | { type: 'PROMOTE_TO_ADMIN'; payload: { groupId: string; userId: string; systemMessage?: Message } }
   | { type: 'DEMOTE_FROM_ADMIN'; payload: { groupId: string; userId: string; systemMessage?: Message } }
+  | { type: 'TRANSFER_ADMIN_AND_LEAVE'; payload: { groupId: string; leavingUserId: string; newAdminId: string; systemMessages: Message[] } }
   | { type: 'OPEN_LIGHTBOX'; payload: { items: any[]; index: number } }
   | { type: 'CLOSE_LIGHTBOX' }
   | { type: 'NAVIGATE_LIGHTBOX'; payload: number }
   | { type: 'SET_THEME'; payload: ThemePreference }
+  | { type: 'MARK_CONVERSATION_READ'; payload: string }
+  | { type: 'MARK_CONVERSATION_UNREAD'; payload: string }
   | { type: 'UNDO_DELETE'; payload: { conversationId: string; messageId: string } };
 
 const initialState: AppState = {
@@ -212,6 +216,20 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, members: g.members.filter(m => m !== action.payload.userId), admins: g.admins.filter(a => a !== action.payload.userId) } : g),
         messages: { ...state.messages, [action.payload.groupId]: [...(state.messages[action.payload.groupId] || []), action.payload.systemMessage] },
         activeConversation: (state.activeConversation?.id === action.payload.groupId && state.currentUser?.id === action.payload.userId) ? null : state.activeConversation
+      };
+    case 'TRANSFER_ADMIN_AND_LEAVE':
+      return {
+        ...state,
+        groups: state.groups.map(g => g.id === action.payload.groupId ? { 
+          ...g, 
+          admins: [...new Set([...g.admins.filter(a => a !== action.payload.leavingUserId), action.payload.newAdminId])],
+          members: g.members.filter(m => m !== action.payload.leavingUserId)
+        } : g),
+        messages: { 
+          ...state.messages, 
+          [action.payload.groupId]: [...(state.messages[action.payload.groupId] || []), ...action.payload.systemMessages] 
+        },
+        activeConversation: (state.activeConversation?.id === action.payload.groupId) ? null : state.activeConversation
       };
     case 'UPDATE_GROUP_SETTINGS':
       return {
@@ -293,7 +311,12 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         conversationMeta: {
           ...state.conversationMeta,
-          [action.payload.id]: { ...(state.conversationMeta[action.payload.id] || { pinned: false, unreadCount: 0 }), muted: true, muteUntil: action.payload.until }
+          [action.payload.conversationId]: { 
+            ...(state.conversationMeta[action.payload.conversationId] || { pinned: false, unreadCount: 0 }), 
+            muted: true, 
+            muteUntil: action.payload.muteUntil,
+            mutedAt: new Date().toISOString()
+          }
         }
       };
     case 'UNMUTE_CONVERSATION':
@@ -309,7 +332,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         conversationMeta: {
           ...state.conversationMeta,
-          [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, pinned: false, unreadCount: 0 }), blocked: true }
+          [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, pinned: false, unreadCount: 0 }), blocked: true, blockedAt: new Date().toISOString() }
         }
       };
     case 'UNBLOCK_USER':
@@ -317,7 +340,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         conversationMeta: {
           ...state.conversationMeta,
-          [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, pinned: false, unreadCount: 0 }), blocked: false }
+          [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, pinned: false, unreadCount: 0 }), blocked: false, blockedAt: null }
         }
       };
     case 'SET_TYPING': {
@@ -385,11 +408,6 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         rightPanel: { ...state.rightPanel, filesSort: action.payload }
       };
-    case 'TOGGLE_MUTE_GROUP':
-      return {
-        ...state,
-        groups: state.groups.map(g => g.id === action.payload ? { ...g, muted: !g.muted } : g)
-      };
     case 'PROMOTE_TO_ADMIN':
       return {
         ...state,
@@ -420,6 +438,22 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       return { ...state, lightbox: { ...state.lightbox, currentIndex: newIdx } };
     case 'SET_THEME':
       return { ...state, theme: action.payload };
+    case 'MARK_CONVERSATION_READ':
+      return {
+        ...state,
+        conversationMeta: {
+          ...state.conversationMeta,
+          [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, pinned: false }), unreadCount: 0, hasUnreadMention: false }
+        }
+      };
+    case 'MARK_CONVERSATION_UNREAD':
+      return {
+        ...state,
+        conversationMeta: {
+          ...state.conversationMeta,
+          [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, pinned: false }), unreadCount: 1 }
+        }
+      };
     case 'UNDO_DELETE':
       return {
         ...state,
@@ -448,6 +482,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       root.classList.add(state.theme);
     }
   }, [state.theme]);
+
+  // Auto-unmute logic
+  useEffect(() => {
+    const checkMuteExpiry = () => {
+      const now = new Date();
+      Object.entries(state.conversationMeta).forEach(([convId, meta]) => {
+        if (meta.muted && meta.muteUntil && new Date(meta.muteUntil) < now) {
+          dispatch({ type: 'UNMUTE_CONVERSATION', payload: convId });
+          dispatch({ type: 'ADD_TOAST', payload: { message: `🔔 Notifications restored for ${convId}`, type: 'info' } });
+        }
+      });
+    };
+
+    const interval = setInterval(checkMuteExpiry, 60000);
+    return () => clearInterval(interval);
+  }, [state.conversationMeta]);
 
   return <AppContext.Provider value={{ state, dispatch }}>{children}</AppContext.Provider>;
 };

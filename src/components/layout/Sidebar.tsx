@@ -3,7 +3,11 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { useAppContext, ActiveConversation } from '@/context/AppContext';
-import { Search, Plus, Settings, Shield, LogOut, FileText, MessageSquare, Pin, BellOff, Trash2, Archive, Ban } from 'lucide-react';
+import { 
+  Search, Plus, Settings, Shield, LogOut, FileText, 
+  MessageSquare, Pin, BellOff, Trash2, Ban, 
+  CheckCheck, Search as SearchIcon, VolumeX, Volume2, Lock, ShieldAlert
+} from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -19,9 +23,11 @@ const ContextMenu: React.FC<{
   onClose: () => void; 
   type: 'dm' | 'group';
   convId: string;
-}> = ({ x, y, onClose, type, convId }) => {
+  convName: string;
+}> = ({ x, y, onClose, type, convId, convName }) => {
   const { state, dispatch } = useAppContext();
-  const meta = state.conversationMeta[convId] || { muted: false, pinned: false };
+  const meta = state.conversationMeta[convId] || { muted: false, pinned: false, unreadCount: 0 };
+  const [showMuteSubmenu, setShowMuteSubmenu] = useState(false);
 
   useEffect(() => {
     const handleGlobalClick = () => onClose();
@@ -29,26 +35,118 @@ const ContextMenu: React.FC<{
     return () => document.removeEventListener('click', handleGlobalClick);
   }, [onClose]);
 
-  const menuItems = [
-    { label: meta.pinned ? 'Unpin' : 'Pin', icon: Pin, onClick: () => dispatch({ type: meta.pinned ? 'UNPIN_CONVERSATION' : 'PIN_CONVERSATION', payload: convId }) },
-    { label: meta.muted ? 'Unmute' : 'Mute', icon: BellOff, onClick: () => dispatch({ type: meta.muted ? 'UNMUTE_CONVERSATION' : 'UNMUTE_CONVERSATION', payload: convId }) },
-    { label: 'View Files', icon: FileText, onClick: () => { dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: state.activeConversation }); dispatch({ type: 'SET_RIGHT_PANEL_TAB', payload: 'files' }); dispatch({ type: 'TOGGLE_RIGHT_PANEL', payload: true }); } },
-    { label: type === 'dm' ? 'Delete Chat' : 'Hide for Me', icon: Trash2, onClick: () => dispatch({ type: 'ADD_TOAST', payload: { message: 'Action simulated', type: 'info' } }) },
-    { label: type === 'dm' ? 'Block User' : 'Archive Group', icon: Ban, onClick: () => dispatch({ type: 'ADD_TOAST', payload: { message: 'Action simulated', type: 'info' } }) },
-  ];
+  const handleMute = (hours: number | 'forever') => {
+    const muteUntil = hours === 'forever' ? null : new Date(Date.now() + hours * 3600000).toISOString();
+    dispatch({ type: 'MUTE_CONVERSATION', payload: { conversationId: convId, muteUntil } });
+    dispatch({ 
+      type: 'ADD_TOAST', 
+      payload: { 
+        message: `🔇 ${convName} muted ${hours === 'forever' ? 'until you turn it back on' : `for ${hours} hour${hours > 1 ? 's' : ''}`}`, 
+        type: 'info' 
+      } 
+    });
+    onClose();
+  };
+
+  const isGroupCreator = type === 'group' && state.groups.find(g => g.id === convId)?.createdBy === state.currentUser?.id;
+  const isSiteAdmin = state.currentUser?.role === 'admin';
+
+  // Adjust menu position to stay within viewport
+  const menuX = x + 200 > window.innerWidth ? x - 200 : x;
+  const menuY = y + 300 > window.innerHeight ? y - 300 : y;
 
   return (
     <div 
-      className="fixed z-[var(--z-modal)] bg-card border rounded-xl shadow-2xl py-1.5 min-w-[180px] animate-in zoom-in-95 duration-150"
-      style={{ left: x, top: y }}
+      className="fixed z-[var(--z-modal)] bg-card border border-border shadow-2xl py-1.5 min-w-[200px] animate-in zoom-in-95 duration-150 rounded-xl"
+      style={{ left: menuX, top: menuY }}
       onClick={e => e.stopPropagation()}
     >
-      {menuItems.map((item, idx) => (
-        <button key={idx} onClick={() => { item.onClick(); onClose(); }} className="w-full px-3 py-2 text-left text-xs font-medium hover:bg-muted flex items-center gap-3 transition-colors">
-          <item.icon className="h-3.5 w-3.5 text-muted-foreground" />
-          {item.label}
+      <button onClick={() => { dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: { type, id: convId, name: convName, avatar: null } }); onClose(); }} className="w-full px-3 py-2 text-left text-xs font-semibold hover:bg-muted flex items-center gap-3 transition-colors">
+        <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
+        Open {type === 'group' ? 'Group' : 'Conversation'}
+      </button>
+      
+      <div className="h-px bg-border my-1" />
+
+      <button onClick={() => { dispatch({ type: meta.pinned ? 'UNPIN_CONVERSATION' : 'PIN_CONVERSATION', payload: convId }); onClose(); }} className="w-full px-3 py-2 text-left text-xs font-medium hover:bg-muted flex items-center justify-between transition-colors">
+        <div className="flex items-center gap-3">
+          <Pin className="h-3.5 w-3.5 text-muted-foreground" />
+          {meta.pinned ? 'Unpin' : 'Pin Conversation'}
+        </div>
+        {!meta.pinned && state.conversationMeta && Object.values(state.conversationMeta).filter(m => m.pinned).length >= 5 && (
+           <span className="text-[10px] text-destructive font-bold">MAX 5</span>
+        )}
+      </button>
+
+      <div className="relative group/mute">
+        <button 
+          onMouseEnter={() => setShowMuteSubmenu(true)}
+          onClick={() => meta.muted && dispatch({ type: 'UNMUTE_CONVERSATION', payload: convId })}
+          className="w-full px-3 py-2 text-left text-xs font-medium hover:bg-muted flex items-center justify-between transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            {meta.muted ? <Volume2 className="h-3.5 w-3.5 text-primary" /> : <VolumeX className="h-3.5 w-3.5 text-muted-foreground" />}
+            {meta.muted ? 'Unmute Notifications' : 'Mute Notifications'}
+          </div>
+          {!meta.muted && <span className="text-[10px] text-muted-foreground">›</span>}
         </button>
-      ))}
+
+        {showMuteSubmenu && !meta.muted && (
+          <div className="absolute left-full top-0 ml-1 bg-card border border-border shadow-2xl py-1.5 min-w-[160px] rounded-xl animate-in fade-in slide-in-from-left-2">
+            {[1, 8, 24].map(h => (
+              <button key={h} onClick={() => handleMute(h)} className="w-full px-3 py-2 text-left text-xs font-medium hover:bg-muted transition-colors">For {h} hour{h > 1 ? 's' : ''}</button>
+            ))}
+            <button onClick={() => handleMute('forever')} className="w-full px-3 py-2 text-left text-xs font-medium hover:bg-muted transition-colors">Until I turn it back on</button>
+          </div>
+        )}
+      </div>
+
+      <div className="h-px bg-border my-1" />
+
+      <button onClick={() => { dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: { type, id: convId, name: convName, avatar: null } }); dispatch({ type: 'SET_RIGHT_PANEL_TAB', payload: 'files' }); dispatch({ type: 'TOGGLE_RIGHT_PANEL', payload: true }); onClose(); }} className="w-full px-3 py-2 text-left text-xs font-medium hover:bg-muted flex items-center gap-3 transition-colors">
+        <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+        View Shared Files
+      </button>
+
+      <button onClick={() => { dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: { type, id: convId, name: convName, avatar: null } }); dispatch({ type: 'SET_CHAT_SEARCH', payload: { active: true, query: '' } }); onClose(); }} className="w-full px-3 py-2 text-left text-xs font-medium hover:bg-muted flex items-center gap-3 transition-colors">
+        <SearchIcon className="h-3.5 w-3.5 text-muted-foreground" />
+        Search in Conversation
+      </button>
+
+      <div className="h-px bg-border my-1" />
+
+      <button onClick={() => { dispatch({ type: meta.unreadCount > 0 ? 'MARK_CONVERSATION_READ' : 'MARK_CONVERSATION_UNREAD', payload: convId }); onClose(); }} className="w-full px-3 py-2 text-left text-xs font-medium hover:bg-muted flex items-center gap-3 transition-colors">
+        <CheckCheck className="h-3.5 w-3.5 text-muted-foreground" />
+        Mark as {meta.unreadCount > 0 ? 'Read' : 'Unread'}
+      </button>
+
+      {type === 'dm' ? (
+        <>
+          <div className="h-px bg-border my-1" />
+          <button onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'blockUser', data: { convId, convName } } })} className="w-full px-3 py-2 text-left text-xs font-medium text-destructive hover:bg-destructive/10 flex items-center gap-3 transition-colors">
+            <Ban className="h-3.5 w-3.5" />
+            Block User
+          </button>
+          <button onClick={() => dispatch({ type: 'ADD_TOAST', payload: { message: 'Action simulated', type: 'info' } })} className="w-full px-3 py-2 text-left text-xs font-medium text-destructive hover:bg-destructive/10 flex items-center gap-3 transition-colors">
+            <Trash2 className="h-3.5 w-3.5" />
+            Delete Conversation
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="h-px bg-border my-1" />
+          <button onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'leaveGroup', data: { group: state.groups.find(g => g.id === convId) } } })} className="w-full px-3 py-2 text-left text-xs font-medium text-destructive hover:bg-destructive/10 flex items-center gap-3 transition-colors">
+            <LogOut className="h-3.5 w-3.5" />
+            Leave Group
+          </button>
+          {(isGroupCreator || isSiteAdmin) && (
+            <button onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'confirm', data: { title: 'Delete Group', body: `Permanently delete "${convName}"?`, confirmLabel: 'Delete Permanently', confirmStyle: 'danger', onConfirm: async () => dispatch({ type: 'DELETE_GROUP', payload: convId }) } } })} className="w-full px-3 py-2 text-left text-xs font-medium text-destructive hover:bg-destructive/10 flex items-center gap-3 transition-colors">
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete Group
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 };
@@ -57,7 +155,7 @@ const Sidebar: React.FC<{ onViewChange: (view: AppView) => void; onCreateGroup: 
   const { state, dispatch } = useAppContext();
   const [activeTab, setActiveTab] = useState<'dm' | 'groups'>('dm');
   const [sidebarSearch, setSidebarSearch] = useState('');
-  const [ctxMenu, setCtxMenu] = useState<{ x: number, y: number, id: string, type: 'dm' | 'group' } | null>(null);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number, y: number, id: string, name: string, type: 'dm' | 'group' } | null>(null);
 
   const logoImage = PlaceHolderImages.find(img => img.id === 'app-logo');
 
@@ -65,10 +163,12 @@ const Sidebar: React.FC<{ onViewChange: (view: AppView) => void; onCreateGroup: 
     return state.users
       .filter(u => u.id !== state.currentUser?.id && u.name.toLowerCase().includes(sidebarSearch.toLowerCase()))
       .sort((a, b) => {
-        const aMeta = state.conversationMeta[[state.currentUser?.id, a.id].sort().join('_')]?.pinned;
-        const bMeta = state.conversationMeta[[state.currentUser?.id, b.id].sort().join('_')]?.pinned;
-        if (aMeta && !bMeta) return -1;
-        if (!aMeta && bMeta) return 1;
+        const aId = [state.currentUser?.id, a.id].sort().join('_');
+        const bId = [state.currentUser?.id, b.id].sort().join('_');
+        const aPinned = state.conversationMeta[aId]?.pinned;
+        const bPinned = state.conversationMeta[bId]?.pinned;
+        if (aPinned && !bPinned) return -1;
+        if (!aPinned && bPinned) return 1;
         return 0;
       });
   }, [state.users, state.currentUser, sidebarSearch, state.conversationMeta]);
@@ -77,17 +177,17 @@ const Sidebar: React.FC<{ onViewChange: (view: AppView) => void; onCreateGroup: 
     return state.groups
       .filter(g => g.members.includes(state.currentUser?.id || '') && g.name.toLowerCase().includes(sidebarSearch.toLowerCase()))
       .sort((a, b) => {
-        const aMeta = state.conversationMeta[a.id]?.pinned;
-        const bMeta = state.conversationMeta[b.id]?.pinned;
-        if (aMeta && !bMeta) return -1;
-        if (!aMeta && bMeta) return 1;
+        const aPinned = state.conversationMeta[a.id]?.pinned;
+        const bPinned = state.conversationMeta[b.id]?.pinned;
+        if (aPinned && !bPinned) return -1;
+        if (!aPinned && bPinned) return 1;
         return 0;
       });
   }, [state.groups, state.currentUser, sidebarSearch, state.conversationMeta]);
 
-  const handleContextMenu = (e: React.MouseEvent, id: string, type: 'dm' | 'group') => {
+  const handleContextMenu = (e: React.MouseEvent, id: string, name: string, type: 'dm' | 'group') => {
     e.preventDefault();
-    setCtxMenu({ x: e.clientX, y: e.clientY, id, type });
+    setCtxMenu({ x: e.clientX, y: e.clientY, id, name, type });
   };
 
   return (
@@ -128,46 +228,76 @@ const Sidebar: React.FC<{ onViewChange: (view: AppView) => void; onCreateGroup: 
         {activeTab === 'dm' ? filteredUsers.map(user => {
           const convId = [state.currentUser?.id, user.id].sort().join('_');
           const meta = state.conversationMeta[convId] || { pinned: false, muted: false, unreadCount: 0 };
+          const isActive = state.activeConversation?.id === convId;
           return (
             <button
               key={user.id}
-              onContextMenu={e => handleContextMenu(e, convId, 'dm')}
+              onContextMenu={e => handleContextMenu(e, convId, user.name, 'dm')}
               onClick={() => dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: { type: 'dm', id: convId, name: user.name, avatar: user.avatar } })}
-              className={cn('w-full flex items-center gap-3 p-2.5 rounded-xl transition-all group border border-transparent relative', state.activeConversation?.id === convId ? 'bg-primary/5 text-primary border-primary/10' : 'hover:bg-muted text-muted-foreground')}
+              className={cn('w-full flex items-center gap-3 p-2.5 rounded-xl transition-all group border border-transparent relative', isActive ? 'bg-primary/5 text-primary border-primary/10' : 'hover:bg-muted text-muted-foreground')}
             >
-              <Avatar name={user.name} src={user.avatar} size="md" status={user.status} showStatus />
+              <div className="relative">
+                <Avatar name={user.name} src={user.avatar} size="md" status={user.status} showStatus />
+                {meta.muted && (
+                  <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-sm border border-border">
+                    <VolumeX className="h-2.5 w-2.5 text-muted-foreground" />
+                  </div>
+                )}
+              </div>
               <div className="flex-1 text-left min-w-0">
                 <div className="flex items-center gap-1">
-                  <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{user.name}</p>
+                  <p className={cn("text-sm truncate group-hover:text-primary transition-colors", !isActive && meta.unreadCount > 0 && !meta.muted ? "font-bold text-foreground" : "font-semibold")}>{user.name}</p>
                   {meta.pinned && <Pin className="h-2.5 w-2.5 text-primary" />}
                 </div>
                 <p className="text-[10px] text-muted-foreground truncate font-bold uppercase tracking-tighter">{user.department}</p>
               </div>
-              {meta.unreadCount > 0 && !meta.muted && <Badge className="h-5 px-1.5 bg-secondary text-white font-bold rounded-lg">{meta.unreadCount}</Badge>}
-              {meta.muted && <BellOff className="h-3 w-3 opacity-40" />}
+              {meta.unreadCount > 0 && (
+                <Badge className={cn("h-5 px-1.5 font-bold rounded-lg", meta.muted ? "bg-muted-foreground/30 text-white" : "bg-secondary text-white")}>
+                  {meta.unreadCount}
+                </Badge>
+              )}
             </button>
           );
         }) : (
           <>
             {filteredGroups.map(group => {
-              const meta = state.conversationMeta[group.id] || { pinned: false, muted: false, unreadCount: 0, hasMention: false };
+              const meta = state.conversationMeta[group.id] || { pinned: false, muted: false, unreadCount: 0, hasUnreadMention: false };
+              const isActive = state.activeConversation?.id === group.id;
+              const isAdminOnly = group.settings.messagePermission === 'admin_only';
               return (
                 <button
                   key={group.id}
-                  onContextMenu={e => handleContextMenu(e, group.id, 'group')}
+                  onContextMenu={e => handleContextMenu(e, group.id, group.name, 'group')}
                   onClick={() => dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: { type: 'group', id: group.id, name: group.name, avatar: group.avatar } })}
-                  className={cn('w-full flex items-center gap-3 p-2.5 rounded-xl transition-all group border border-transparent relative', state.activeConversation?.id === group.id ? 'bg-primary/5 text-primary border-primary/10' : 'hover:bg-muted text-muted-foreground')}
+                  className={cn('w-full flex items-center gap-3 p-2.5 rounded-xl transition-all group border border-transparent relative', isActive ? 'bg-primary/5 text-primary border-primary/10' : 'hover:bg-muted text-muted-foreground')}
                 >
-                  <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center shrink-0 shadow-sm font-bold text-white group-hover:scale-105 transition-transform">{group.name[0]}</div>
+                  <div className="relative">
+                    <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center shrink-0 shadow-sm font-bold text-white group-hover:scale-105 transition-transform">
+                      {group.name[0]}
+                    </div>
+                    {meta.muted && (
+                      <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-sm border border-border">
+                        <VolumeX className="h-2.5 w-2.5 text-muted-foreground" />
+                      </div>
+                    )}
+                  </div>
                   <div className="flex-1 text-left min-w-0">
-                    <div className="flex items-center gap-1">
-                      <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{group.name}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className={cn("text-sm truncate group-hover:text-primary transition-colors", !isActive && (meta.unreadCount > 0 || meta.hasUnreadMention) && !meta.muted ? "font-bold text-foreground" : "font-semibold")}>
+                        {group.name}
+                      </p>
                       {meta.pinned && <Pin className="h-2.5 w-2.5 text-primary" />}
+                      {isAdminOnly && <Lock className="h-2.5 w-2.5 text-muted-foreground/40" />}
                     </div>
                     <p className="text-[10px] text-muted-foreground truncate font-bold uppercase tracking-tighter">{group.members.length} members</p>
                   </div>
-                  {meta.hasMention ? <Badge className="h-5 px-1.5 bg-secondary text-white font-bold rounded-lg animate-pulse">@</Badge> : meta.unreadCount > 0 && !meta.muted && <Badge className="h-5 px-1.5 bg-muted-foreground text-white font-bold rounded-lg">{meta.unreadCount}</Badge>}
-                  {meta.muted && <BellOff className="h-3 w-3 opacity-40" />}
+                  {meta.hasUnreadMention ? (
+                    <Badge className="h-5 px-1.5 bg-secondary text-white font-bold rounded-lg animate-pulse">@</Badge>
+                  ) : meta.unreadCount > 0 && (
+                    <Badge className={cn("h-5 px-1.5 font-bold rounded-lg", meta.muted ? "bg-muted-foreground/30 text-white" : "bg-muted-foreground text-white")}>
+                      {meta.unreadCount}
+                    </Badge>
+                  )}
                 </button>
               );
             })}
@@ -193,7 +323,7 @@ const Sidebar: React.FC<{ onViewChange: (view: AppView) => void; onCreateGroup: 
         </div>
       </div>
 
-      {ctxMenu && <ContextMenu x={ctxMenu.x} y={ctxMenu.y} convId={ctxMenu.id} type={ctxMenu.type} onClose={() => setCtxMenu(null)} />}
+      {ctxMenu && <ContextMenu x={ctxMenu.x} y={ctxMenu.y} convId={ctxMenu.id} convName={ctxMenu.name} type={ctxMenu.type} onClose={() => setCtxMenu(null)} />}
     </div>
   );
 };

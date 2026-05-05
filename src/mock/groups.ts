@@ -1,8 +1,10 @@
 
 export interface GroupSettings {
-  mode: 'open' | 'readonly' | 'announcement';
-  allowMemberInvite: boolean;
+  messagePermission: 'all' | 'admin_only';
+  addMemberPermission: 'admin_only' | 'everyone';
   allowMemberLeave: boolean;
+  slowMode: boolean;
+  slowModeSeconds: number;
 }
 
 export interface Group {
@@ -10,11 +12,11 @@ export interface Group {
   name: string;
   description: string;
   createdBy: string;
-  admins: string[]; // Changed from adminId: string to admins: string[]
+  admins: string[];
   members: string[];
   createdAt: string;
   avatar: string | null;
-  settings?: GroupSettings;
+  settings: GroupSettings;
   muted?: boolean;
 }
 
@@ -29,9 +31,11 @@ export const mockGroups: Group[] = [
     createdAt: '2024-04-01T09:00:00Z',
     avatar: null,
     settings: {
-      mode: 'open',
-      allowMemberInvite: true,
+      messagePermission: 'all',
+      addMemberPermission: 'admin_only',
       allowMemberLeave: true,
+      slowMode: false,
+      slowModeSeconds: 30,
     }
   },
   {
@@ -44,9 +48,11 @@ export const mockGroups: Group[] = [
     createdAt: '2024-03-20T10:00:00Z',
     avatar: null,
     settings: {
-      mode: 'open',
-      allowMemberInvite: false,
+      messagePermission: 'all',
+      addMemberPermission: 'everyone',
       allowMemberLeave: true,
+      slowMode: false,
+      slowModeSeconds: 30,
     }
   },
   {
@@ -59,9 +65,11 @@ export const mockGroups: Group[] = [
     createdAt: '2024-03-10T11:00:00Z',
     avatar: null,
     settings: {
-      mode: 'announcement',
-      allowMemberInvite: true,
+      messagePermission: 'admin_only',
+      addMemberPermission: 'admin_only',
       allowMemberLeave: true,
+      slowMode: false,
+      slowModeSeconds: 30,
     }
   },
 ];

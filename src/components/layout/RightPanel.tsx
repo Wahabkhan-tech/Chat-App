@@ -11,7 +11,8 @@ import {
   BellOff, ExternalLink, Image as ImageIcon,
   Search, Grid, List, ArrowLeft, ArrowRight,
   MessageSquare, FileText, FileSpreadsheet,
-  File as GenericFile, Settings, Save, Shield
+  File as GenericFile, Settings, Save, Shield,
+  Radio, VolumeX, CheckCircle2, ChevronDown
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -21,8 +22,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Switch } from '@/components/ui/switch';
 
-// Mock link data as defined in spec
+// Mock link data
 const mockLinks = [
   {
     id: 'l1',
@@ -67,12 +70,13 @@ const RightPanel: React.FC = () => {
   const conversation = state.activeConversation;
   const panel = state.rightPanel;
 
-  // Selectors
-  const conversationId = conversation?.id;
-  const messages = conversationId ? state.messages[conversationId] || [] : [];
+  // Hooks must be top-level
+  const messages = useMemo(() => {
+    if (!conversation?.id) return [];
+    return state.messages[conversation.id] || [];
+  }, [state.messages, conversation?.id]);
   
   const mediaItems = useMemo(() => {
-    if (!conversationId) return [];
     return messages
       .filter(m => m.type === 'file' && m.fileType === 'image')
       .map(m => ({
@@ -84,10 +88,9 @@ const RightPanel: React.FC = () => {
         timestamp: m.timestamp,
         senderId: m.senderId
       }));
-  }, [messages, conversationId]);
+  }, [messages]);
 
   const fileItems = useMemo(() => {
-    if (!conversationId) return [];
     return messages
       .filter(m => m.type === 'file' && m.fileType !== 'image')
       .map(m => ({
@@ -98,12 +101,12 @@ const RightPanel: React.FC = () => {
         timestamp: m.timestamp,
         senderId: m.senderId
       }));
-  }, [messages, conversationId]);
+  }, [messages]);
 
   const linksItems = useMemo(() => {
-    if (!conversationId) return [];
-    return mockLinks.filter(l => l.conversationId === conversationId);
-  }, [conversationId]);
+    if (!conversation?.id) return [];
+    return mockLinks.filter(l => l.conversationId === conversation.id);
+  }, [conversation?.id]);
 
   if (!conversation) return null;
 
@@ -121,27 +124,6 @@ const RightPanel: React.FC = () => {
       setTimeout(() => element.classList.remove('bg-yellow-100/50'), 2000);
       handleClose();
     }
-  };
-
-  const handleMute = () => {
-    if (!group) return;
-    dispatch({ type: 'TOGGLE_MUTE_GROUP', payload: group.id });
-    dispatch({ 
-      type: 'ADD_TOAST', 
-      payload: { 
-        message: group.muted ? `🔔 ${group.name} unmuted` : `🔕 ${group.name} muted`, 
-        type: 'info' 
-      } 
-    });
-  };
-
-  const handleDownload = (fileName: string) => {
-    dispatch({ type: 'ADD_TOAST', payload: { message: `⬇ Downloading ${fileName}...`, type: 'info' } });
-  };
-
-  const handleLeaveGroup = () => {
-    if (!group) return;
-    dispatch({ type: 'OPEN_MODAL', payload: { type: 'leaveGroup', data: { group } } });
   };
 
   const handleKickMember = (user: any) => {
@@ -170,6 +152,18 @@ const RightPanel: React.FC = () => {
                 }
               }
             });
+            dispatch({
+              type: 'ADD_NOTIFICATION',
+              payload: {
+                id: `k_${Date.now()}`,
+                type: 'kicked',
+                recipientId: user.id,
+                title: 'Removed from group',
+                body: `You were removed from ${group!.name} by ${state.currentUser?.name}`,
+                timestamp: new Date().toISOString(),
+                read: false
+              }
+            });
             dispatch({ type: 'ADD_TOAST', payload: { message: `✅ ${user.name} removed`, type: 'info' } });
           }
         }
@@ -194,6 +188,18 @@ const RightPanel: React.FC = () => {
         }
       }
     });
+    dispatch({
+      type: 'ADD_NOTIFICATION',
+      payload: {
+        id: `p_${Date.now()}`,
+        type: 'promoted',
+        recipientId: userId,
+        title: 'You are now a group admin',
+        body: `${state.currentUser?.name} made you admin of ${group!.name}`,
+        timestamp: new Date().toISOString(),
+        read: false
+      }
+    });
     dispatch({ type: 'ADD_TOAST', payload: { message: `👑 ${user?.name} promoted to Admin`, type: 'success' } });
   };
 
@@ -201,10 +207,11 @@ const RightPanel: React.FC = () => {
     switch (panel.activeTab) {
       case 'members':
         if (!isGroup) return null;
+        const canAdd = group?.settings.addMemberPermission === 'everyone' || isMeAdmin;
         const members = state.users.filter(u => group?.members.includes(u.id));
         return (
           <div className="p-4 space-y-4">
-            {isMeAdmin && (
+            {canAdd && (
               <Button 
                 variant="outline" 
                 className="w-full justify-start gap-2 h-9 border-dashed border-primary/50 text-primary hover:bg-primary/5 rounded-xl font-bold text-xs"
@@ -239,7 +246,7 @@ const RightPanel: React.FC = () => {
                             <ShieldCheck className="h-4 w-4 text-secondary" /> Make Group Admin
                           </DropdownMenuItem>
                         ) : (
-                          <DropdownMenuItem onClick={() => dispatch({ type: 'DEMOTE_FROM_ADMIN', payload: { groupId: group!.id, userId: member.id } })}>
+                          <DropdownMenuItem onClick={() => dispatch({ type: 'DEMOTE_FROM_ADMIN', payload: { groupId: group!.id, userId: member.id, systemMessage: { id: `dem_${Date.now()}`, senderId: 'system', content: `${member.name} is no longer an admin`, timestamp: new Date().toISOString(), type: 'text', reactions: [] } } })}>
                             <ShieldAlert className="h-4 w-4 text-muted-foreground" /> Remove Admin Role
                           </DropdownMenuItem>
                         )}
@@ -275,12 +282,16 @@ const RightPanel: React.FC = () => {
               <p className="mt-2 text-xs text-muted-foreground leading-relaxed px-4">{group?.description || 'No description provided.'}</p>
               
               <div className="w-full mt-8 space-y-3">
-                <Button variant="outline" className="w-full gap-2 rounded-xl h-11 border-border" onClick={handleMute}>
-                  {group?.muted ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+                <Button 
+                  variant="outline" 
+                  className="w-full gap-2 rounded-xl h-11 border-border" 
+                  onClick={() => dispatch({ type: group?.muted ? 'UNMUTE_CONVERSATION' : 'MUTE_CONVERSATION', payload: { conversationId: group!.id, muteUntil: null } })}
+                >
+                  {group?.muted ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
                   <span>{group?.muted ? 'Unmute Group' : 'Mute Notifications'}</span>
                 </Button>
                 {group?.createdBy !== state.currentUser?.id && (
-                  <Button variant="ghost" className="w-full text-destructive hover:bg-destructive/10 gap-2 h-11 rounded-xl" onClick={handleLeaveGroup}>
+                  <Button variant="ghost" className="w-full text-destructive hover:bg-destructive/10 gap-2 h-11 rounded-xl" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'leaveGroup', data: { group } } })}>
                     <LogOut className="h-4 w-4" /> Leave Group
                   </Button>
                 )}
@@ -290,6 +301,7 @@ const RightPanel: React.FC = () => {
         } else {
           const userId = conversation.id.split('_').find(id => id !== state.currentUser?.id);
           const user = state.users.find(u => u.id === userId);
+          const isBlocked = state.conversationMeta[conversation.id]?.blocked;
           return (
             <div className="p-6 flex flex-col items-center text-center">
               <Avatar name={user?.name || ''} src={user?.avatar} size="xl" status={user?.status} showStatus />
@@ -313,12 +325,22 @@ const RightPanel: React.FC = () => {
                 </div>
               </div>
 
-              <div className="w-full mt-8 flex gap-3">
-                <Button className="flex-1 rounded-xl h-11 bg-primary text-white hover:bg-primary/90">Message</Button>
-                <Button variant="outline" className="flex-1 rounded-xl h-11 border-border" onClick={() => {
-                  navigator.clipboard.writeText(user?.email || '');
-                  dispatch({ type: 'ADD_TOAST', payload: { message: 'Email copied to clipboard!', type: 'success' } });
-                }}>Copy Email</Button>
+              <div className="w-full mt-8 flex flex-col gap-3">
+                <div className="flex gap-3">
+                  <Button className="flex-1 rounded-xl h-11 bg-primary text-white hover:bg-primary/90">Message</Button>
+                  <Button variant="outline" className="flex-1 rounded-xl h-11 border-border" onClick={() => {
+                    navigator.clipboard.writeText(user?.email || '');
+                    dispatch({ type: 'ADD_TOAST', payload: { message: 'Email copied to clipboard!', type: 'success' } });
+                  }}>Copy Email</Button>
+                </div>
+                <Button 
+                  variant="ghost" 
+                  className={cn("w-full gap-2 rounded-xl h-11", isBlocked ? "text-green-600 hover:bg-green-50" : "text-destructive hover:bg-destructive/5")}
+                  onClick={() => dispatch({ type: isBlocked ? 'UNBLOCK_USER' : 'OPEN_MODAL', payload: isBlocked ? conversation.id : { type: 'blockUser', data: { convId: conversation.id, convName: user?.name } } })}
+                >
+                  {isBlocked ? <CheckCircle2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                  {isBlocked ? 'Unblock User' : 'Block User'}
+                </Button>
               </div>
             </div>
           );
@@ -327,48 +349,75 @@ const RightPanel: React.FC = () => {
       case 'settings':
         if (!isGroup || !isMeAdmin) return null;
         return (
-          <div className="p-6 space-y-8">
+          <div className="p-6 space-y-8 animate-in fade-in duration-300">
             <div>
-               <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4 flex items-center gap-2">
-                 <Shield className="h-3.5 w-3.5" /> Messaging Permissions
+               <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4 flex items-center gap-2">
+                 <Shield className="h-3.5 w-3.5" /> Messaging Mode
                </h4>
-               <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase tracking-wider">Group Mode</Label>
-                    <Select 
-                      value={group?.settings?.mode || 'open'} 
-                      onValueChange={(val) => dispatch({ type: 'UPDATE_GROUP_SETTINGS', payload: { groupId: group!.id, settings: { mode: val } } })}
-                    >
-                      <SelectTrigger className="rounded-xl border-border h-11 bg-muted/20">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                        <SelectItem value="open">Open (Everyone)</SelectItem>
-                        <SelectItem value="readonly">Read-only (Admins Only)</SelectItem>
-                        <SelectItem value="announcement">Announcement Mode</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-               </div>
+               <RadioGroup 
+                value={group?.settings?.messagePermission || 'all'} 
+                onValueChange={(val: any) => {
+                  dispatch({ type: 'UPDATE_GROUP_SETTINGS', payload: { groupId: group!.id, settings: { messagePermission: val } } });
+                  dispatch({ type: 'SEND_MESSAGE', payload: { conversationId: group!.id, message: { id: `set_${Date.now()}`, senderId: 'system', content: val === 'admin_only' ? `Only admins can send messages now. Changed by ${state.currentUser?.name}.` : `Everyone can send messages again. Changed by ${state.currentUser?.name}.`, timestamp: new Date().toISOString(), type: 'text', reactions: [] } } });
+                  dispatch({ type: 'ADD_TOAST', payload: { message: `✅ Messaging set to ${val === 'admin_only' ? 'Admins Only' : 'Everyone'}`, type: 'info' } });
+                }}
+                className="space-y-3"
+               >
+                  <label className="flex items-center justify-between p-3 rounded-xl border border-border bg-card cursor-pointer hover:bg-muted/50 transition-all">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-bold">Everyone</p>
+                      <p className="text-[10px] text-muted-foreground">All members can post and reply</p>
+                    </div>
+                    <RadioGroupItem value="all" className="h-5 w-5" />
+                  </label>
+                  <label className="flex items-center justify-between p-3 rounded-xl border border-border bg-card cursor-pointer hover:bg-muted/50 transition-all">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-bold">Only Admins</p>
+                      <p className="text-[10px] text-muted-foreground">Members can only read and react</p>
+                    </div>
+                    <RadioGroupItem value="admin_only" className="h-5 w-5" />
+                  </label>
+               </RadioGroup>
             </div>
 
             <div>
-               <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4 flex items-center gap-2">
+               <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4 flex items-center gap-2">
                  <UserPlus className="h-3.5 w-3.5" /> Administration
                </h4>
                <div className="space-y-3">
                   <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-card">
-                    <span className="text-xs font-medium">Allow members to invite</span>
-                    <Button variant="ghost" size="sm" className="text-[10px] uppercase font-bold text-primary">Toggle</Button>
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-bold">Who can add members?</p>
+                      <p className="text-[10px] text-muted-foreground">{group?.settings.addMemberPermission === 'everyone' ? 'All members' : 'Admins only'}</p>
+                    </div>
+                    <Switch 
+                      checked={group?.settings.addMemberPermission === 'everyone'} 
+                      onCheckedChange={(checked) => {
+                        const val = checked ? 'everyone' : 'admin_only';
+                        dispatch({ type: 'UPDATE_GROUP_SETTINGS', payload: { groupId: group!.id, settings: { addMemberPermission: val } } });
+                        dispatch({ type: 'SEND_MESSAGE', payload: { conversationId: group!.id, message: { id: `set_${Date.now()}`, senderId: 'system', content: checked ? `Anyone can now add members. Changed by ${state.currentUser?.name}.` : `Only admins can add members now. Changed by ${state.currentUser?.name}.`, timestamp: new Date().toISOString(), type: 'text', reactions: [] } } });
+                      }}
+                    />
                   </div>
                </div>
             </div>
-            
-            <div className="pt-4 border-t">
-              <Button className="w-full gap-2 rounded-xl h-11 bg-primary text-white hover:bg-primary/90">
-                <Save className="h-4 w-4" />
-                Save Preferences
-              </Button>
+
+            <div className="pt-6 border-t">
+              <h4 className="text-[10px] font-bold text-destructive uppercase tracking-widest mb-4">Danger Zone</h4>
+              <div className="space-y-3">
+                <Button variant="outline" className="w-full justify-between h-11 rounded-xl border-destructive/20 text-destructive hover:bg-destructive/5 font-bold text-xs">
+                  Transfer Ownership
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="w-full justify-between h-11 rounded-xl border-destructive/20 text-destructive hover:bg-destructive/5 font-bold text-xs"
+                  onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'confirm', data: { title: 'Delete Group', body: `Are you sure you want to permanently delete "${group?.name}"? This cannot be undone.`, confirmLabel: 'Delete Permanently', confirmStyle: 'danger', requireName: group?.name, onConfirm: async () => dispatch({ type: 'DELETE_GROUP', payload: group!.id }) } } })}
+                >
+                  Delete Group
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             </div>
           </div>
         );
@@ -419,7 +468,7 @@ const RightPanel: React.FC = () => {
                         <p className="text-xs font-bold truncate">{item.fileName}</p>
                         <p className="text-[10px] text-muted-foreground">{item.fileSize} • {format(new Date(item.timestamp), 'MMM d')}</p>
                       </div>
-                      <button className="p-1.5 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-primary transition-all" onClick={() => handleDownload(item.fileName)}>
+                      <button className="p-1.5 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-primary transition-all" onClick={() => dispatch({ type: 'ADD_TOAST', payload: { message: `⬇ Downloading ${item.fileName}...`, type: 'info' } })}>
                         <Download className="h-4 w-4" />
                       </button>
                     </div>
@@ -443,7 +492,7 @@ const RightPanel: React.FC = () => {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="h-7 gap-1 text-[10px] font-bold uppercase border border-transparent hover:border-border">
-                    Sort: {panel.filesSort} <ChevronRight className="h-3 w-3 rotate-90" />
+                    Sort: {panel.filesSort} <ChevronDown className="h-3 w-3" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-card min-w-[140px] rounded-xl z-[var(--z-dropdown)]">
@@ -472,7 +521,7 @@ const RightPanel: React.FC = () => {
                       </div>
                     </div>
                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="sm" className="h-7 text-[9px] font-bold uppercase tracking-wider gap-1" onClick={() => handleDownload(file.fileName)}>
+                      <Button variant="ghost" size="sm" className="h-7 text-[9px] font-bold uppercase tracking-wider gap-1" onClick={() => dispatch({ type: 'ADD_TOAST', payload: { message: `⬇ Downloading ${file.fileName}...`, type: 'info' } })}>
                         <Download className="h-3 w-3" /> Download
                       </Button>
                       <Button variant="ghost" size="sm" className="h-7 text-[9px] font-bold uppercase tracking-wider gap-1" onClick={() => handleJumpToMessage(file.id)}>
@@ -494,7 +543,7 @@ const RightPanel: React.FC = () => {
       case 'links':
         return (
           <div className="p-4 space-y-4">
-            <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2">Links & Links</h4>
+            <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2">Shared Links</h4>
             {linksItems.length > 0 ? (
               <div className="space-y-3">
                 {linksItems.map(link => (

@@ -3,7 +3,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { Bell, Search, UserPlus, X, MessageSquare, AtSign, UserPlus2, ShieldAlert } from 'lucide-react';
+import { Bell, Search, UserPlus, X, MessageSquare, AtSign, UserPlus2, ShieldAlert, VolumeX } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import Avatar from '../ui/Avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -14,11 +14,15 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 const NotificationRow: React.FC<{ notification: any; onClick: () => void }> = ({ notification, onClick }) => {
   const { state } = useAppContext();
   const sender = state.users.find(u => u.id === notification.senderId);
+  const convId = notification.conversationId;
+  const isMuted = convId ? state.conversationMeta[convId]?.muted : false;
 
   const getIcon = () => {
     switch (notification.type) {
       case 'mention': return <AtSign className="h-3 w-3 text-white" />;
       case 'group_added': return <UserPlus2 className="h-3 w-3 text-white" />;
+      case 'kicked': return <X className="h-3 w-3 text-white" />;
+      case 'promoted': return <ShieldAlert className="h-3 w-3 text-white" />;
       case 'broadcast': return <ShieldAlert className="h-3 w-3 text-white" />;
       default: return <MessageSquare className="h-3 w-3 text-white" />;
     }
@@ -28,6 +32,8 @@ const NotificationRow: React.FC<{ notification: any; onClick: () => void }> = ({
     switch (notification.type) {
       case 'mention': return 'bg-secondary';
       case 'group_added': return 'bg-green-500';
+      case 'kicked': return 'bg-destructive';
+      case 'promoted': return 'bg-orange-500';
       case 'broadcast': return 'bg-primary';
       default: return 'bg-accent';
     }
@@ -35,7 +41,11 @@ const NotificationRow: React.FC<{ notification: any; onClick: () => void }> = ({
 
   return (
     <div 
-      className={cn('p-4 hover:bg-muted/50 transition-all cursor-pointer border-b last:border-b-0 flex gap-4', !notification.read && 'bg-primary/5')}
+      className={cn(
+        'p-4 hover:bg-muted/50 transition-all cursor-pointer border-b last:border-b-0 flex gap-4 relative', 
+        !notification.read && 'bg-primary/5',
+        isMuted && 'opacity-60'
+      )}
       onClick={onClick}
     >
       <div className="relative shrink-0">
@@ -46,12 +56,16 @@ const NotificationRow: React.FC<{ notification: any; onClick: () => void }> = ({
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex justify-between items-start mb-0.5">
-          <p className="text-xs font-bold text-foreground truncate pr-2">{notification.title}</p>
+          <p className="text-xs font-bold text-foreground truncate pr-2 flex items-center gap-1.5">
+            {isMuted && <VolumeX className="h-3 w-3" />}
+            {notification.title}
+          </p>
           <span className="text-[9px] text-muted-foreground font-bold uppercase whitespace-nowrap">
             {isToday(new Date(notification.timestamp)) ? format(new Date(notification.timestamp), 'h:mm a') : format(new Date(notification.timestamp), 'MMM d')}
           </span>
         </div>
         <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{notification.body}</p>
+        {isMuted && <p className="text-[9px] text-muted-foreground font-bold uppercase mt-1">Notifications silenced</p>}
         {!notification.read && <div className="h-2 w-2 rounded-full bg-primary mt-2" />}
       </div>
     </div>
@@ -174,7 +188,7 @@ const TopBar: React.FC<{ onCreateUser: () => void }> = ({ onCreateUser }) => {
               {unreadCount > 0 && <Badge className="absolute -top-1 -right-1 h-5 min-w-[20px] px-1 bg-secondary text-white text-[10px] font-bold flex items-center justify-center border-2 border-card animate-in zoom-in">{unreadCount}</Badge>}
             </button>
           </PopoverTrigger>
-          <PopoverContent className="w-[360px] p-0 rounded-2xl overflow-hidden bg-card border shadow-2xl z-[var(--z-toast)]" align="end">
+          <PopoverContent className="w-[360px] p-0 rounded-2xl overflow-hidden bg-card border border-border shadow-2xl z-[var(--z-toast)]" align="end">
             <div className="p-4 border-b flex justify-between items-center bg-card/50">
               <h3 className="font-bold text-sm uppercase tracking-widest">Inbox</h3>
               <button className="text-[10px] text-primary font-bold hover:underline uppercase tracking-widest" onClick={() => dispatch({ type: 'MARK_NOTIFICATIONS_READ' })}>Mark all as read</button>

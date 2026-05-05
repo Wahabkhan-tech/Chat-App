@@ -27,8 +27,8 @@ const MessageInput: React.FC = () => {
   const isEditing = !!state.chatUI.editingMessageId;
   const isAdmin = state.currentUser?.role === 'admin' || (group?.admins.includes(state.currentUser?.id || ''));
   
-  const isReadOnly = group?.settings?.mode === 'readonly' && !isAdmin;
-  const isAnnouncement = group?.settings?.mode === 'announcement' && !isAdmin;
+  const isReadOnly = group?.settings?.messagePermission === 'admin_only' && !isAdmin;
+  const isAnnouncement = group?.settings?.messagePermission === 'announcement' && !isAdmin;
 
   const groupMembers = group 
     ? state.users.filter(u => group.members.includes(u.id) && u.id !== state.currentUser?.id && u.isActive)
@@ -135,8 +135,9 @@ const MessageInput: React.FC = () => {
         <div className="bg-muted/50 border-2 border-dashed border-border rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2 animate-in slide-in-from-bottom-2">
           {isReadOnly ? <Lock className="h-5 w-5 text-muted-foreground" /> : <ShieldAlert className="h-5 w-5 text-primary" />}
           <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
-            {isReadOnly ? "Read-Only: Only admins can message in this group" : "Announcement Channel: Only admins can post here"}
+            {isReadOnly ? "Read-Only: Only admins can send messages in this group" : "Announcement Channel: Only admins can post here"}
           </p>
+          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-60">You can still read messages and react to them</p>
         </div>
       </div>
     );
@@ -146,8 +147,8 @@ const MessageInput: React.FC = () => {
     <div className="p-6 pt-0 relative">
       {/* Mentions */}
       {showMentions && filteredMembers.length > 0 && (
-        <div className="absolute bottom-full left-6 right-6 mb-2 bg-card border rounded-2xl shadow-2xl overflow-hidden z-30 animate-in slide-in-from-bottom-2 duration-200">
-          <div className="p-3 border-b bg-muted/30 flex justify-between items-center">
+        <div className="absolute bottom-full left-6 right-6 mb-2 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden z-30 animate-in slide-in-from-bottom-2 duration-200">
+          <div className="p-3 border-b border-border bg-muted/30 flex justify-between items-center">
             <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-2"><AtSign className="h-3 w-3" /> Team Member</h4>
             <span className="text-[9px] text-muted-foreground font-bold">TAB TO SELECT</span>
           </div>

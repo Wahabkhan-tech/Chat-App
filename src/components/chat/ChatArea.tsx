@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { Search, Info, Paperclip, Send, Smile, X, File as FileIcon, Sparkles, Loader2, CornerDownRight, AtSign, ChevronDown, ChevronUp } from 'lucide-react';
+import { Search, Info, Paperclip, Send, Smile, X, File as FileIcon, Sparkles, Loader2, CornerDownRight, AtSign, ChevronDown, ChevronUp, VolumeX, Lock, ShieldAlert } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import MessageBubble from './MessageBubble';
 import { Message } from '@/mock/messages';
@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { summarizeChat, SummarizeChatOutput } from '@/ai/flows/summarize-chat-flow';
 import { Input } from '@/components/ui/input';
 import MessageInput from './MessageInput';
+import { Badge } from '@/components/ui/badge';
 
 const DateDivider: React.FC<{ date: string }> = ({ date }) => {
   const dateObj = new Date(date);
@@ -53,6 +54,9 @@ const ChatArea: React.FC = () => {
   }, [rawMessages, state.chatUI.isSearchActive, state.chatUI.searchQuery]);
 
   const typingUsers = activeConversationId ? state.typingUsers[activeConversationId] || [] : [];
+  const meta = activeConversationId ? state.conversationMeta[activeConversationId] : null;
+  const group = state.activeConversation?.type === 'group' ? state.groups.find(g => g.id === state.activeConversation?.id) : null;
+  const isAdminOnly = group?.settings.messagePermission === 'admin_only';
 
   useEffect(() => {
     if (scrollRef.current && !state.chatUI.isSearchActive) {
@@ -121,10 +125,23 @@ const ChatArea: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h3 className="font-bold text-sm leading-tight">{state.activeConversation.name}</h3>
-              {state.conversationMeta[state.activeConversation.id]?.muted && <FileIcon className="h-3 w-3 text-muted-foreground" />}
+              {meta?.muted && (
+                <button 
+                  onClick={() => dispatch({ type: 'UNMUTE_CONVERSATION', payload: state.activeConversation!.id })}
+                  className="flex items-center gap-1.5 px-2 py-0.5 bg-muted border rounded-full group hover:border-primary/30 transition-all"
+                >
+                  <VolumeX className="h-3 w-3 text-muted-foreground group-hover:text-primary" />
+                  <span className="text-[10px] font-bold text-muted-foreground group-hover:text-primary">Muted</span>
+                </button>
+              )}
+              {isAdminOnly && (
+                <Badge variant="outline" className="h-5 px-1.5 gap-1 border-muted text-muted-foreground font-bold text-[9px] uppercase tracking-wider">
+                  <Lock className="h-2.5 w-2.5" /> Admin Only
+                </Badge>
+              )}
             </div>
             <p className="text-[11px] text-green-600 font-bold uppercase tracking-wider">
-              {state.activeConversation.type === 'dm' ? 'Online' : `${state.groups.find(g => g.id === state.activeConversation?.id)?.members.length} Members`}
+              {state.activeConversation.type === 'dm' ? 'Online' : `${group?.members.length || 0} Members`}
             </p>
           </div>
         </div>
