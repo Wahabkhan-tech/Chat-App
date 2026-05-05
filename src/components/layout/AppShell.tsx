@@ -16,6 +16,7 @@ import CreateUserModal from '../modals/CreateUserModal';
 import CreateGroupModal from '../modals/CreateGroupModal';
 import AddMemberModal from '../modals/AddMemberModal';
 import EditUserModal from '../modals/EditUserModal';
+import EditGroupModal from '../modals/EditGroupModal';
 import UserProfileModal from '../modals/UserProfileModal';
 import ConfirmModal from '../modals/ConfirmModal';
 import ForwardMessageModal from '../modals/ForwardMessageModal';
@@ -68,6 +69,7 @@ const AppShell: React.FC = () => {
       <CreateGroupModal />
       <AddMemberModal />
       <EditUserModal />
+      <EditGroupModal />
       <UserProfileModal />
       <ConfirmModal />
       <FilePreviewModal />

@@ -80,13 +80,6 @@ const AdminDashboard: React.FC = () => {
     });
   };
 
-  const handleGoToChat = (group: Group) => {
-    dispatch({ 
-      type: 'SET_ACTIVE_CONVERSATION', 
-      payload: { type: 'group', id: group.id, name: group.name, avatar: group.avatar } 
-    });
-  };
-
   return (
     <div className="flex-1 overflow-y-auto bg-background p-8 scrollbar-hide animate-in fade-in duration-500">
       <div className="max-w-7xl mx-auto">
@@ -268,9 +261,6 @@ const AdminDashboard: React.FC = () => {
                             <button className="p-2 hover:bg-muted rounded-xl transition-all"><MoreVertical className="h-4 w-4 text-muted-foreground" /></button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="bg-card border-border min-w-[180px] rounded-xl shadow-xl z-[var(--z-dropdown)]">
-                            <DropdownMenuItem className="gap-2 py-2.5 font-medium cursor-pointer" onClick={() => handleGoToChat(group)}>
-                              <MessageSquare className="h-4 w-4 text-muted-foreground" /> View Chat
-                            </DropdownMenuItem>
                             <DropdownMenuItem className="gap-2 py-2.5 font-medium cursor-pointer" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'editGroup', data: { group } } })}>
                               <Edit2 className="h-4 w-4 text-primary" /> Edit Group
                             </DropdownMenuItem>
@@ -303,5 +293,3 @@ const AdminDashboard: React.FC = () => {
 };
 
 export default AdminDashboard;
-
-    
