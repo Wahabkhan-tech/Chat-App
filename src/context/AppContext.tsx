@@ -359,7 +359,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         conversationMeta: {
           ...state.conversationMeta,
-          [action.payload]: { ...(state.conversationMeta[action.payload] || { pinned: false, unreadCount: 0 }), muted: false, muteUntil: null }
+          [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, pinned: false }), muted: false, muteUntil: null }
         }
       };
     case 'BLOCK_USER':
@@ -407,15 +407,28 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       const { conversationId, messageId, emoji, userId } = action.payload;
       const updatedMessages = (state.messages[conversationId] || []).map(m => {
         if (m.id === messageId) {
-          const reactions = [...m.reactions];
-          const rIndex = reactions.findIndex(r => r.emoji === emoji);
-          if (rIndex > -1) {
-            const r = reactions[rIndex];
-            r.users = r.users.includes(userId) ? r.users.filter(u => u !== userId) : [...r.users, userId];
-            if (r.users.length === 0) reactions.splice(rIndex, 1);
-          } else {
-            reactions.push({ emoji, users: [userId] });
+          let reactions = [...m.reactions];
+          
+          // RULE: One reaction per user. 
+          // 1. Remove user from ANY existing reaction first
+          reactions = reactions.map(r => ({
+            ...r,
+            users: r.users.filter(u => u !== userId)
+          })).filter(r => r.users.length > 0);
+
+          // 2. Find if the user was toggling the SAME emoji off
+          const wasSameEmoji = m.reactions.find(r => r.emoji === emoji && r.users.includes(userId));
+
+          // 3. If it wasn't a toggle-off, add the NEW reaction
+          if (!wasSameEmoji) {
+            const rIndex = reactions.findIndex(r => r.emoji === emoji);
+            if (rIndex > -1) {
+              reactions[rIndex].users.push(userId);
+            } else {
+              reactions.push({ emoji, users: [userId] });
+            }
           }
+
           return { ...m, reactions };
         }
         return m;

@@ -242,28 +242,29 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
           )}
         >
           {renderContent()}
-          
-          {message.reactions.length > 0 && !isEditing && (
-            <div className={cn("flex flex-wrap gap-1 mt-2", isMe ? "justify-end" : "justify-start")}>
-              {message.reactions.map((r, i) => {
-                const hasReacted = r.users.includes(state.currentUser?.id || '');
-                return (
-                  <button 
-                    key={i} 
-                    onClick={(e) => { e.stopPropagation(); handleReaction(r.emoji); }}
-                    className={cn(
-                      "px-2 py-0.5 rounded-full text-[10px] flex items-center gap-1.5 border transition-all hover:scale-110",
-                      hasReacted ? "bg-primary/20 border-primary text-primary font-bold" : "bg-muted border-border text-muted-foreground hover:bg-muted/80"
-                    )}
-                  >
-                    <span>{r.emoji}</span>
-                    <span>{r.users.length}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
+
+        {/* REACTIONS CLUSTER: Moved outside the bubble */}
+        {message.reactions && message.reactions.length > 0 && !isEditing && (
+          <div className={cn("flex flex-wrap gap-1 mt-1.5", isMe ? "justify-end" : "justify-start")}>
+            {message.reactions.map((r, i) => {
+              const hasReacted = r.users.includes(state.currentUser?.id || '');
+              return (
+                <button 
+                  key={i} 
+                  onClick={(e) => { e.stopPropagation(); handleReaction(r.emoji); }}
+                  className={cn(
+                    "px-2 py-0.5 rounded-full text-[10px] flex items-center gap-1.5 border transition-all hover:scale-110",
+                    hasReacted ? "bg-primary/20 border-primary text-primary font-bold" : "bg-muted border-border text-muted-foreground hover:bg-muted/80"
+                  )}
+                >
+                  <span>{r.emoji}</span>
+                  {r.users.length > 1 && <span>{r.users.length}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
         
         {!isEditing && (
           <div className="flex items-center gap-1.5 mt-1 px-1">
