@@ -5,7 +5,7 @@ import React, { useEffect, useCallback } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import Modal from '../ui/Modal';
 import { Button } from '@/components/ui/button';
-import { FileText, FileSpreadsheet, FilePieChart, Download, X, File, Video, Archive, Search, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { FileText, FileSpreadsheet, FilePieChart, Download, X, File as FileIcon, Video, Archive, Search, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const FilePreviewModal: React.FC = () => {
@@ -117,7 +117,7 @@ const FilePreviewModal: React.FC = () => {
       case 'video': return <Video className="h-5 w-5 text-primary" />;
       case 'archive': return <Archive className="h-5 w-5 text-purple-500" />;
       case 'image': return <Search className="h-5 w-5 text-cyan-500" />;
-      default: return <File className="h-5 w-5 text-muted-foreground" />;
+      default: return <FileIcon className="h-5 w-5 text-muted-foreground" />;
     }
   };
 
