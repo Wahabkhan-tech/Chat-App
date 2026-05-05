@@ -5,7 +5,7 @@ import React from 'react';
 import { MessageFile } from '@/mock/messages';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Search, Download, Play, FileText, FileSpreadsheet, Archive, FileIcon, Video, Eye } from 'lucide-react';
+import { Download, Play, FileIcon, Eye, Search } from 'lucide-react';
 import { useAppContext } from '@/context/AppContext';
 import FileCard from '../ui/FileCard';
 
@@ -120,6 +120,12 @@ const FileRenderer: React.FC<FileRendererProps> = ({ files, messageId, senderId,
              </div>
           )}
           
+          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+            <div className="h-8 w-8 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center">
+               <Eye className="h-4 w-4 text-white" />
+            </div>
+          </div>
+
           {idx === 3 && remainingCount > 0 && (
             <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-lg font-bold backdrop-blur-[2px]">
               +{remainingCount}

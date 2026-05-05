@@ -58,6 +58,7 @@ export interface UploadedFile {
   name: string;
   size: string;
   type: string;
+  mimeType?: string;
 }
 
 interface AppState {
@@ -132,6 +133,7 @@ type AppAction =
   | { type: 'ADD_TOAST'; payload: Omit<Toast, 'id'> }
   | { type: 'REMOVE_TOAST'; payload: number }
   | { type: 'SET_REPLYING_TO'; payload: Message | null }
+  | { type: 'SET_FORWARDING_MESSAGE'; payload: Message | null }
   | { type: 'SET_CHAT_SEARCH'; payload: { active: boolean; query: string } }
   | { type: 'ADD_REACTION'; payload: { conversationId: string; messageId: string; emoji: string; userId: string } }
   | { type: 'TOGGLE_RIGHT_PANEL'; payload?: boolean }
@@ -266,7 +268,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         uploadedBy: message.senderId,
         conversationId: conversationId,
         timestamp: message.timestamp,
-        previewUrl: f.previewUrl
+        previewUrl: f.url
       }));
 
       return {
@@ -278,6 +280,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           [conversationId]: { ...meta, unreadCount: 0 }
         },
         replyingTo: null,
+        forwardingMessage: null,
         chatUI: { ...state.chatUI, uploadedFiles: [] }
       };
     }
@@ -396,6 +399,8 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       return { ...state, toasts: state.toasts.filter(t => t.id !== action.payload) };
     case 'SET_REPLYING_TO':
       return { ...state, replyingTo: action.payload };
+    case 'SET_FORWARDING_MESSAGE':
+      return { ...state, forwardingMessage: action.payload };
     case 'SET_CHAT_SEARCH':
       return { ...state, chatUI: { ...state.chatUI, isSearchActive: action.payload.active, searchQuery: action.payload.query } };
     case 'ADD_REACTION': {

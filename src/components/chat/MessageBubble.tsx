@@ -7,7 +7,7 @@ import { useAppContext } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 import Avatar from '../ui/Avatar';
 import { format } from 'date-fns';
-import { Reply, Forward, SmilePlus, Edit2, Trash2, MoreHorizontal, Check, X, Ban, Pin, CheckCheck, Clock, Search, Download } from 'lucide-react';
+import { Reply, Forward, SmilePlus, Edit2, Trash2, MoreHorizontal, Check, X, Ban, Pin, CheckCheck, Clock } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
@@ -181,8 +181,9 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
             </Popover>
 
             <button onClick={() => dispatch({ type: 'SET_REPLYING_TO', payload: message })} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary"><Reply className="h-4 w-4" /></button>
+            <button onClick={() => dispatch({ type: 'SET_FORWARDING_MESSAGE', payload: message })} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary"><Forward className="h-4 w-4" /></button>
 
-            {(isMe || isAdmin) && message.type === 'text' && (
+            {(isMe || isAdmin) && (message.type === 'text' || message.content) && (
               <button onClick={() => { setEditText(message.content); dispatch({ type: 'SET_EDITING_MESSAGE', payload: message.id }); }} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary"><Edit2 className="h-4 w-4" /></button>
             )}
 
@@ -195,7 +196,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
                 <button className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground"><MoreHorizontal className="h-4 w-4" /></button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align={isMe ? "end" : "start"} className="bg-card min-w-[180px] rounded-xl shadow-2xl z-[var(--z-dropdown)]">
-                <DropdownMenuItem className="gap-2 py-2.5 font-medium" onClick={() => dispatch({ type: 'SET_FORWARDING_MESSAGE', payload: message })}><Forward className="h-4 w-4" /> Forward Message</DropdownMenuItem>
                 <DropdownMenuItem className="gap-2 py-2.5 font-medium" onClick={() => { navigator.clipboard.writeText(message.content); dispatch({ type: 'ADD_TOAST', payload: { message: 'Copied to clipboard!', type: 'success' } }); }}><MoreHorizontal className="h-4 w-4" /> Copy Text</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem className="gap-2 py-2.5 font-medium"><Pin className="h-4 w-4" /> Pin Message</DropdownMenuItem>
@@ -224,6 +224,13 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
           </div>
         )}
         
+        {message.content?.startsWith('[Forwarded]') && (
+          <div className="flex items-center gap-1.5 mb-1 px-1 opacity-60">
+            <Forward className="h-3 w-3" />
+            <span className="text-[10px] font-bold uppercase tracking-wider">Forwarded</span>
+          </div>
+        )}
+
         <div 
           className={cn(
             'p-3 px-4 shadow-sm border relative transition-all duration-300',
