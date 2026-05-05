@@ -21,29 +21,12 @@ const FileRenderer: React.FC<FileRendererProps> = ({ files, messageId, senderId,
 
   if (!files || files.length === 0) return null;
 
-  const openLightbox = (idx: number) => {
-    const images = files.filter(f => f.type === 'image');
+  const openGallery = (idx: number) => {
     dispatch({ 
-      type: 'OPEN_LIGHTBOX', 
+      type: 'OPEN_GALLERY', 
       payload: { 
-        items: images.map(img => ({ id: img.url, url: img.url, fileName: img.name, timestamp, senderId })), 
+        items: files,
         index: idx 
-      } 
-    });
-  };
-
-  const openPreview = (file: MessageFile) => {
-    dispatch({ 
-      type: 'OPEN_MODAL', 
-      payload: { 
-        type: 'filePreview', 
-        data: { 
-          fileName: file.name, 
-          fileType: file.type, 
-          fileSize: file.size, 
-          previewUrl: file.url,
-          mimeType: file.mimeType 
-        } 
       } 
     });
   };
@@ -52,17 +35,17 @@ const FileRenderer: React.FC<FileRendererProps> = ({ files, messageId, senderId,
     switch (file.type) {
       case 'image':
         return (
-          <div className="relative max-w-[320px] rounded-xl overflow-hidden group cursor-pointer border border-border shadow-sm" onClick={() => openLightbox(0)}>
+          <div className="relative max-w-[320px] rounded-xl overflow-hidden group cursor-pointer border border-border shadow-sm" onClick={() => openGallery(0)}>
             <img src={file.url} alt={file.name} className="w-full h-auto object-contain max-h-[400px] transition-transform group-hover:scale-105" />
             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-              <Button variant="secondary" size="sm" className="h-8 w-8 p-0 rounded-full shadow-lg"><Eye className="h-4 w-4" /></Button>
+              <Button variant="secondary" size="sm" className="h-8 w-8 p-0 rounded-full shadow-lg" onClick={(e) => { e.stopPropagation(); openGallery(0); }}><Eye className="h-4 w-4" /></Button>
               <Button variant="secondary" size="sm" className="h-8 w-8 p-0 rounded-full shadow-lg" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_TOAST', payload: { message: `⬇ Downloading ${file.name}...`, type: 'info' } }); }}><Download className="h-4 w-4" /></Button>
             </div>
           </div>
         );
       case 'video':
         return (
-          <div className="relative max-w-[320px] aspect-video bg-black rounded-xl overflow-hidden group cursor-pointer border border-border shadow-lg" onClick={() => openPreview(file)}>
+          <div className="relative max-w-[320px] aspect-video bg-black rounded-xl overflow-hidden group cursor-pointer border border-border shadow-lg" onClick={() => openGallery(0)}>
              <video 
                src={file.url} 
                className="w-full h-full object-cover opacity-80"
@@ -84,7 +67,7 @@ const FileRenderer: React.FC<FileRendererProps> = ({ files, messageId, senderId,
             previewUrl={file.url}
             messageId={messageId}
             showActionsInBubble
-            onView={() => openPreview(file)}
+            onView={() => openGallery(0)}
           />
         );
     }
@@ -100,10 +83,7 @@ const FileRenderer: React.FC<FileRendererProps> = ({ files, messageId, senderId,
   return (
     <div className="grid grid-cols-2 gap-2 max-w-[400px]">
       {visibleFiles.map((file, idx) => (
-        <div key={idx} className="relative aspect-square bg-muted group overflow-hidden cursor-pointer rounded-xl flex items-center justify-center border border-border" onClick={() => {
-           if (file.type === 'image') openLightbox(idx);
-           else openPreview(file);
-        }}>
+        <div key={idx} className="relative aspect-square bg-muted group overflow-hidden cursor-pointer rounded-xl flex items-center justify-center border border-border" onClick={() => openGallery(idx)}>
           {file.type === 'image' ? (
              <img src={file.url} alt={file.name} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
           ) : file.type === 'video' ? (

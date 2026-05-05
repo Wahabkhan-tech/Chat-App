@@ -1,36 +1,61 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import Modal from '../ui/Modal';
 import { Button } from '@/components/ui/button';
-import { FileText, FileSpreadsheet, FilePieChart, Download, X, File, Video, Archive, Search, AlertCircle } from 'lucide-react';
+import { FileText, FileSpreadsheet, FilePieChart, Download, X, File, Video, Archive, Search, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const FilePreviewModal: React.FC = () => {
   const { state, dispatch } = useAppContext();
+  const { open, items, currentIndex } = state.mediaGallery;
 
-  if (state.activeModal !== 'filePreview' || !state.modalData) return null;
+  const currentFile = items[currentIndex];
 
-  const file = state.modalData;
-  const handleClose = () => {
-    dispatch({ type: 'CLOSE_MODAL' });
-  };
+  const handleClose = useCallback(() => {
+    dispatch({ type: 'CLOSE_GALLERY' });
+  }, [dispatch]);
+
+  const handlePrev = useCallback((e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    dispatch({ type: 'NAVIGATE_GALLERY', payload: -1 });
+  }, [dispatch]);
+
+  const handleNext = useCallback((e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    dispatch({ type: 'NAVIGATE_GALLERY', payload: 1 });
+  }, [dispatch]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!open) return;
+      if (e.key === 'ArrowLeft') handlePrev();
+      if (e.key === 'ArrowRight') handleNext();
+      if (e.key === 'Escape') handleClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, handlePrev, handleNext, handleClose]);
+
+  if (!open || !currentFile) return null;
 
   const renderPreviewContent = () => {
-    const url = file.previewUrl;
+    const url = currentFile.url;
     
-    switch (file.fileType) {
+    switch (currentFile.type) {
       case 'image':
         return (
           <div className="flex items-center justify-center h-full p-4">
-            <img src={url} alt={file.fileName} className="max-h-full max-w-full object-contain rounded-lg shadow-2xl" />
+            <img src={url} alt={currentFile.name} className="max-h-full max-w-full object-contain rounded-lg shadow-2xl transition-all duration-300 animate-in fade-in zoom-in-95" />
           </div>
         );
       case 'video':
         return (
           <div className="flex items-center justify-center h-full bg-black">
              <video 
+              key={url}
               src={url} 
               controls 
               autoPlay 
@@ -49,15 +74,16 @@ const FilePreviewModal: React.FC = () => {
           </div>
         );
       case 'document':
+      case 'xlsx':
+      case 'pptx':
       case 'docx':
       case 'txt':
-        // For browsers that support direct text rendering, try iframe
         return (
           <div className="h-full w-full bg-white flex flex-col">
             <iframe 
               src={url} 
               className="flex-1 w-full border-none"
-              title={file.fileName}
+              title={currentFile.name}
             />
           </div>
         );
@@ -69,12 +95,12 @@ const FilePreviewModal: React.FC = () => {
             </div>
             <h3 className="text-xl font-bold font-headline">Preview not available</h3>
             <p className="text-sm text-muted-foreground mt-2 max-w-xs mx-auto">
-              This file type ({file.fileType?.toUpperCase()}) cannot be previewed directly in the browser. 
+              This file type ({currentFile.type?.toUpperCase()}) cannot be previewed directly. 
               Please download the file to view its full content.
             </p>
             <div className="flex gap-3 mt-8">
               <Button variant="outline" onClick={handleClose} className="rounded-xl px-8 font-bold">Close</Button>
-              <Button className="gap-2 bg-primary text-white hover:bg-primary/90 rounded-xl px-8 font-bold shadow-lg shadow-primary/20" onClick={() => dispatch({ type: 'ADD_TOAST', payload: { message: `⬇ Downloading ${file.fileName}...`, type: 'info' } })}>
+              <Button className="gap-2 bg-primary text-white hover:bg-primary/90 rounded-xl px-8 font-bold shadow-lg shadow-primary/20" onClick={() => dispatch({ type: 'ADD_TOAST', payload: { message: `⬇ Downloading ${currentFile.name}...`, type: 'info' } })}>
                 <Download className="h-4 w-4" /> Download File
               </Button>
             </div>
@@ -84,7 +110,7 @@ const FilePreviewModal: React.FC = () => {
   };
 
   const getIcon = () => {
-    switch (file.fileType) {
+    switch (currentFile.type) {
       case 'pdf': return <FileText className="h-5 w-5 text-red-500" />;
       case 'xlsx': return <FileSpreadsheet className="h-5 w-5 text-green-600" />;
       case 'pptx': return <FilePieChart className="h-5 w-5 text-orange-500" />;
@@ -96,22 +122,23 @@ const FilePreviewModal: React.FC = () => {
   };
 
   return (
-    <Modal isOpen={true} onClose={handleClose} maxWidth="max-w-5xl">
+    <Modal isOpen={true} onClose={handleClose} maxWidth="max-w-6xl">
       <div className="h-[90vh] flex flex-col bg-card overflow-hidden">
-        <div className="p-4 border-b bg-card/50 backdrop-blur-md flex items-center justify-between shrink-0 z-10">
+        {/* Header */}
+        <div className="p-4 border-b bg-card/50 backdrop-blur-md flex items-center justify-between shrink-0 z-20">
           <div className="flex items-center gap-3">
              <div className="p-2 bg-muted rounded-xl border border-border/40 shadow-sm">{getIcon()}</div>
              <div>
-               <h3 className="text-sm font-bold truncate max-w-[200px] md:max-w-md">{file.fileName}</h3>
+               <h3 className="text-sm font-bold truncate max-w-[200px] md:max-w-md">{currentFile.name}</h3>
                <div className="flex items-center gap-2">
-                 <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">{file.fileSize}</span>
+                 <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">{currentIndex + 1} of {items.length}</span>
                  <span className="h-1 w-1 rounded-full bg-muted-foreground/30" />
-                 <span className="text-[10px] text-primary font-bold uppercase tracking-widest">{file.fileType}</span>
+                 <span className="text-[10px] text-primary font-bold uppercase tracking-widest">{currentFile.type}</span>
                </div>
              </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="h-9 gap-2 rounded-xl border-border hidden sm:flex font-bold" onClick={() => dispatch({ type: 'ADD_TOAST', payload: { message: `⬇ Downloading ${file.fileName}...`, type: 'info' } })}>
+            <Button variant="outline" size="sm" className="h-9 gap-2 rounded-xl border-border hidden sm:flex font-bold" onClick={() => dispatch({ type: 'ADD_TOAST', payload: { message: `⬇ Downloading ${currentFile.name}...`, type: 'info' } })}>
               <Download className="h-4 w-4" /> Download
             </Button>
             <button onClick={handleClose} className="p-2 hover:bg-muted rounded-full text-muted-foreground transition-colors">
@@ -120,9 +147,53 @@ const FilePreviewModal: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex-1 overflow-hidden relative bg-muted/20">
-          {renderPreviewContent()}
+        {/* Content & Navigation */}
+        <div className="flex-1 overflow-hidden relative bg-muted/20 flex items-center">
+          {items.length > 1 && (
+            <>
+              <button 
+                onClick={handlePrev}
+                className="absolute left-4 z-20 p-3 bg-card/80 hover:bg-card border shadow-xl rounded-full transition-all text-muted-foreground hover:text-primary hover:scale-110 active:scale-95"
+              >
+                <ChevronLeft className="h-6 w-6" />
+              </button>
+              <button 
+                onClick={handleNext}
+                className="absolute right-4 z-20 p-3 bg-card/80 hover:bg-card border shadow-xl rounded-full transition-all text-muted-foreground hover:text-primary hover:scale-110 active:scale-95"
+              >
+                <ChevronRight className="h-6 w-6" />
+              </button>
+            </>
+          )}
+          
+          <div className="flex-1 h-full">
+            {renderPreviewContent()}
+          </div>
         </div>
+
+        {/* Gallery Thumbnails */}
+        {items.length > 1 && (
+          <div className="p-4 border-t bg-card/50 flex justify-center gap-2 overflow-x-auto scrollbar-hide">
+            {items.map((item, idx) => (
+              <button
+                key={idx}
+                onClick={() => dispatch({ type: 'OPEN_GALLERY', payload: { items, index: idx } })}
+                className={cn(
+                  "w-12 h-12 rounded-lg border-2 overflow-hidden shrink-0 transition-all",
+                  currentIndex === idx ? "border-primary scale-110 shadow-lg" : "border-transparent opacity-60 hover:opacity-100"
+                )}
+              >
+                {item.type === 'image' ? (
+                  <img src={item.url} className="w-full h-full object-cover" alt="" />
+                ) : (
+                  <div className="w-full h-full bg-muted flex items-center justify-center">
+                    <FileIcon className="h-5 w-5 text-muted-foreground" />
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </Modal>
   );

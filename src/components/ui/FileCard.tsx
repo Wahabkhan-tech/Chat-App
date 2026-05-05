@@ -66,17 +66,17 @@ const FileCard: React.FC<FileCardProps> = ({ name, type, size, previewUrl, class
       return;
     }
     dispatch({ 
-      type: 'OPEN_MODAL', 
+      type: 'OPEN_GALLERY', 
       payload: { 
-        type: 'filePreview', 
-        data: { fileName: name, fileType: type, fileSize: size, previewUrl } 
+        items: [{ url: previewUrl || '', name, type, size }], 
+        index: 0 
       } 
     });
   };
 
   return (
     <div className={cn(
-      'bg-card border rounded-2xl overflow-hidden shadow-sm max-w-[320px] transition-all group',
+      'bg-card text-card-foreground border rounded-2xl overflow-hidden shadow-sm max-w-[320px] transition-all group',
       getThemeColor(),
       className
     )}>

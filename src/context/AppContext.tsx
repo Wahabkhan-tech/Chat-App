@@ -4,13 +4,13 @@
 import React, { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
 import { User, mockUsers, UserStatus } from '@/mock/users';
 import { Group, mockGroups } from '@/mock/groups';
-import { Message, mockMessages } from '@/mock/messages';
+import { Message, mockMessages, MessageFile } from '@/mock/messages';
 import { SharedFile, mockFiles } from '@/mock/files';
 
 export type AppView = 'chat' | 'admin' | 'files' | 'settings';
 export type ConversationType = 'dm' | 'group';
 export type ThemePreference = 'light' | 'dark' | 'system';
-export type ModalType = 'createGroup' | 'createUser' | 'editUser' | 'addMember' | 'confirm' | 'editGroup' | 'filePreview' | 'userProfile' | 'blockUser' | 'kickMember' | 'leaveGroup' | null;
+export type ModalType = 'createGroup' | 'createUser' | 'editUser' | 'addMember' | 'confirm' | 'editGroup' | 'userProfile' | 'blockUser' | 'kickMember' | 'leaveGroup' | null;
 
 export interface ActiveConversation {
   type: ConversationType;
@@ -79,10 +79,10 @@ interface AppState {
   activeModal: ModalType;
   modalData: any;
   toasts: Toast[];
-  lightbox: {
+  mediaGallery: {
     open: boolean;
+    items: MessageFile[];
     currentIndex: number;
-    items: any[];
   };
   chatUI: {
     editingMessageId: string | null;
@@ -143,9 +143,9 @@ type AppAction =
   | { type: 'PROMOTE_TO_ADMIN'; payload: { groupId: string; userId: string; systemMessage?: Message } }
   | { type: 'DEMOTE_FROM_ADMIN'; payload: { groupId: string; userId: string; systemMessage?: Message } }
   | { type: 'TRANSFER_ADMIN_AND_LEAVE'; payload: { groupId: string; leavingUserId: string; newAdminId: string; systemMessages: Message[] } }
-  | { type: 'OPEN_LIGHTBOX'; payload: { items: any[]; index: number } }
-  | { type: 'CLOSE_LIGHTBOX' }
-  | { type: 'NAVIGATE_LIGHTBOX'; payload: number }
+  | { type: 'OPEN_GALLERY'; payload: { items: MessageFile[]; index: number } }
+  | { type: 'CLOSE_GALLERY' }
+  | { type: 'NAVIGATE_GALLERY'; payload: number }
   | { type: 'SET_THEME'; payload: ThemePreference }
   | { type: 'MARK_CONVERSATION_READ'; payload: string }
   | { type: 'MARK_CONVERSATION_UNREAD'; payload: string }
@@ -172,7 +172,7 @@ const initialState: AppState = {
   activeModal: null,
   modalData: null,
   toasts: [],
-  lightbox: { open: false, currentIndex: 0, items: [] },
+  mediaGallery: { open: false, items: [], currentIndex: 0 },
   chatUI: { 
     editingMessageId: null, 
     deleteConfirmMessageId: null, 
@@ -463,16 +463,16 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           [action.payload.groupId]: [...(state.messages[action.payload.groupId] || []), action.payload.systemMessage] 
         } : state.messages
       };
-    case 'OPEN_LIGHTBOX':
+    case 'OPEN_GALLERY':
       return {
         ...state,
-        lightbox: { open: true, items: action.payload.items, currentIndex: action.payload.index }
+        mediaGallery: { open: true, items: action.payload.items, currentIndex: action.payload.index }
       };
-    case 'CLOSE_LIGHTBOX':
-      return { ...state, lightbox: { ...state.lightbox, open: false } };
-    case 'NAVIGATE_LIGHTBOX':
-      const newIdx = (state.lightbox.currentIndex + action.payload + state.lightbox.items.length) % state.lightbox.items.length;
-      return { ...state, lightbox: { ...state.lightbox, currentIndex: newIdx } };
+    case 'CLOSE_GALLERY':
+      return { ...state, mediaGallery: { ...state.mediaGallery, open: false } };
+    case 'NAVIGATE_GALLERY':
+      const newIdx = (state.mediaGallery.currentIndex + action.payload + state.mediaGallery.items.length) % state.mediaGallery.items.length;
+      return { ...state, mediaGallery: { ...state.mediaGallery, currentIndex: newIdx } };
     case 'SET_THEME':
       return { ...state, theme: action.payload };
     case 'MARK_CONVERSATION_READ':
