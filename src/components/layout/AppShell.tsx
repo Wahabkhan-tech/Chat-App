@@ -21,6 +21,7 @@ import UserProfileModal from '../modals/UserProfileModal';
 import ConfirmModal from '../modals/ConfirmModal';
 import ForwardMessageModal from '../modals/ForwardMessageModal';
 import FilePreviewModal from '../modals/FilePreviewModal';
+import LeaveGroupModal from '../modals/LeaveGroupModal';
 import ToastContainer from '../ui/Toast';
 
 const AppShell: React.FC = () => {
@@ -73,6 +74,7 @@ const AppShell: React.FC = () => {
       <UserProfileModal />
       <ConfirmModal />
       <FilePreviewModal />
+      <LeaveGroupModal />
       <ForwardMessageModal 
         open={!!state.forwardingMessage} 
         onOpenChange={(open) => !open && dispatch({ type: 'SET_FORWARDING_MESSAGE', payload: null })} 

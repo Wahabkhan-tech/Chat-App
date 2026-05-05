@@ -10,7 +10,7 @@ import { SharedFile, mockFiles } from '@/mock/files';
 export type AppView = 'chat' | 'admin' | 'files' | 'settings';
 export type ConversationType = 'dm' | 'group';
 export type ThemePreference = 'light' | 'dark' | 'system';
-export type ModalType = 'createGroup' | 'createUser' | 'editUser' | 'addMember' | 'confirm' | 'editGroup' | 'filePreview' | 'userProfile' | 'blockUser' | 'kickMember' | null;
+export type ModalType = 'createGroup' | 'createUser' | 'editUser' | 'addMember' | 'confirm' | 'editGroup' | 'filePreview' | 'userProfile' | 'blockUser' | 'kickMember' | 'leaveGroup' | null;
 
 export interface ActiveConversation {
   type: ConversationType;
@@ -81,7 +81,7 @@ interface AppState {
   };
   rightPanel: {
     open: boolean;
-    activeTab: 'members' | 'about' | 'media' | 'files' | 'links';
+    activeTab: 'members' | 'about' | 'media' | 'files' | 'links' | 'settings';
     mediaView: 'grid' | 'list';
     filesSort: 'newest' | 'largest' | 'nameAZ';
   };
@@ -128,8 +128,8 @@ type AppAction =
   | { type: 'SET_MEDIA_VIEW'; payload: AppState['rightPanel']['mediaView'] }
   | { type: 'SET_FILES_SORT'; payload: AppState['rightPanel']['filesSort'] }
   | { type: 'TOGGLE_MUTE_GROUP'; payload: string }
-  | { type: 'PROMOTE_TO_ADMIN'; payload: { groupId: string; userId: string } }
-  | { type: 'DEMOTE_FROM_ADMIN'; payload: { groupId: string; userId: string } }
+  | { type: 'PROMOTE_TO_ADMIN'; payload: { groupId: string; userId: string; systemMessage?: Message } }
+  | { type: 'DEMOTE_FROM_ADMIN'; payload: { groupId: string; userId: string; systemMessage?: Message } }
   | { type: 'OPEN_LIGHTBOX'; payload: { items: any[]; index: number } }
   | { type: 'CLOSE_LIGHTBOX' }
   | { type: 'NAVIGATE_LIGHTBOX'; payload: number }
@@ -393,12 +393,20 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     case 'PROMOTE_TO_ADMIN':
       return {
         ...state,
-        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, admins: [...new Set([...g.admins, action.payload.userId])] } : g)
+        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, admins: [...new Set([...g.admins, action.payload.userId])] } : g),
+        messages: action.payload.systemMessage ? { 
+          ...state.messages, 
+          [action.payload.groupId]: [...(state.messages[action.payload.groupId] || []), action.payload.systemMessage] 
+        } : state.messages
       };
     case 'DEMOTE_FROM_ADMIN':
       return {
         ...state,
-        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, admins: g.admins.filter(a => a !== action.payload.userId) } : g)
+        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, admins: g.admins.filter(a => a !== action.payload.userId) } : g),
+        messages: action.payload.systemMessage ? { 
+          ...state.messages, 
+          [action.payload.groupId]: [...(state.messages[action.payload.groupId] || []), action.payload.systemMessage] 
+        } : state.messages
       };
     case 'OPEN_LIGHTBOX':
       return {

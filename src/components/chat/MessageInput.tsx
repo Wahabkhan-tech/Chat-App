@@ -3,7 +3,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { Paperclip, Send, Smile, X, CornerDownRight, AtSign, Loader2, Lock } from 'lucide-react';
+import { Paperclip, Send, Smile, X, CornerDownRight, AtSign, Lock, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Message, FileType } from '@/mock/messages';
@@ -26,6 +26,7 @@ const MessageInput: React.FC = () => {
   const group = activeConversation?.type === 'group' ? state.groups.find(g => g.id === activeConversation.id) : null;
   const isEditing = !!state.chatUI.editingMessageId;
   const isAdmin = state.currentUser?.role === 'admin' || (group?.admins.includes(state.currentUser?.id || ''));
+  
   const isReadOnly = group?.settings?.mode === 'readonly' && !isAdmin;
   const isAnnouncement = group?.settings?.mode === 'announcement' && !isAdmin;
 
@@ -131,10 +132,10 @@ const MessageInput: React.FC = () => {
   if (isReadOnly || isAnnouncement) {
     return (
       <div className="p-6 pt-0">
-        <div className="bg-muted/50 border-2 border-dashed border-border rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2">
-          <Lock className="h-5 w-5 text-muted-foreground" />
+        <div className="bg-muted/50 border-2 border-dashed border-border rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2 animate-in slide-in-from-bottom-2">
+          {isReadOnly ? <Lock className="h-5 w-5 text-muted-foreground" /> : <ShieldAlert className="h-5 w-5 text-primary" />}
           <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
-            {isReadOnly ? "Only admins can message in this group" : "Announcement Channel: Only admins can post"}
+            {isReadOnly ? "Read-Only: Only admins can message in this group" : "Announcement Channel: Only admins can post here"}
           </p>
         </div>
       </div>

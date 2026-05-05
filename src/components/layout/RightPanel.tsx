@@ -1,24 +1,26 @@
+
 "use client";
 
 import React, { useState, useMemo } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import Avatar from '../ui/Avatar';
 import { 
-  X, Mail, Phone, MapPin, Building, Calendar, FileIcon, 
+  X, Mail, Building, Calendar, FileIcon, 
   UserPlus, Crown, ChevronRight, Download, MoreVertical, 
   Trash2, ShieldCheck, ShieldAlert, LogOut, Edit, Bell, 
-  BellOff, ExternalLink, Image as ImageIcon, Video, 
-  Search, Grid, List, Check, ArrowLeft, ArrowRight,
-  MessageSquare, FileText, FileSpreadsheet, FilePieChart, 
-  Archive, File as GenericFile, Eye, LayoutGrid
+  BellOff, ExternalLink, Image as ImageIcon,
+  Search, Grid, List, ArrowLeft, ArrowRight,
+  MessageSquare, FileText, FileSpreadsheet,
+  File as GenericFile, Settings, Save, Shield
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { Message } from '@/mock/messages';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // Mock link data as defined in spec
 const mockLinks = [
@@ -58,30 +60,6 @@ const mockLinks = [
     timestamp: '2024-05-08T10:00:00Z',
     category: 'docs',
   },
-  {
-    id: 'l4',
-    url: 'https://www.notion.so/mawby/sprint-notes',
-    title: 'Sprint Notes — Notion',
-    domain: 'notion.so',
-    favicon: 'https://www.notion.so/favicon.ico',
-    description: 'Engineering sprint retrospective and planning notes',
-    sharedBy: 'u7',
-    conversationId: 'g1',
-    timestamp: '2024-05-07T16:00:00Z',
-    category: 'docs',
-  },
-  {
-    id: 'l5',
-    url: 'https://mawbytechnologies.com',
-    title: 'Mawby Technologies — Official Website',
-    domain: 'mawbytechnologies.com',
-    favicon: null,
-    description: 'Our company website',
-    sharedBy: 'u6',
-    conversationId: 'u1_u2',
-    timestamp: '2024-05-06T11:00:00Z',
-    category: 'websites',
-  },
 ];
 
 const RightPanel: React.FC = () => {
@@ -89,7 +67,7 @@ const RightPanel: React.FC = () => {
   const conversation = state.activeConversation;
   const panel = state.rightPanel;
 
-  // Selectors - Move all hooks before any conditional returns
+  // Selectors
   const conversationId = conversation?.id;
   const messages = conversationId ? state.messages[conversationId] || [] : [];
   
@@ -127,7 +105,6 @@ const RightPanel: React.FC = () => {
     return mockLinks.filter(l => l.conversationId === conversationId);
   }, [conversationId]);
 
-  // Early return after hooks to comply with Rules of Hooks
   if (!conversation) return null;
 
   const handleClose = () => dispatch({ type: 'TOGGLE_RIGHT_PANEL', payload: false });
@@ -164,36 +141,60 @@ const RightPanel: React.FC = () => {
 
   const handleLeaveGroup = () => {
     if (!group) return;
+    dispatch({ type: 'OPEN_MODAL', payload: { type: 'leaveGroup', data: { group } } });
+  };
+
+  const handleKickMember = (user: any) => {
     dispatch({
       type: 'OPEN_MODAL',
       payload: {
         type: 'confirm',
         data: {
-          title: 'Leave Group',
+          title: 'Remove Member',
           confirmStyle: 'danger',
-          body: `Are you sure you want to leave ${group.name}?`,
-          confirmLabel: 'Leave Group',
+          body: `Are you sure you want to remove ${user.name} from this group? They will lose access to all message history.`,
+          confirmLabel: 'Remove Member',
           onConfirm: async () => {
             dispatch({
               type: 'REMOVE_GROUP_MEMBER',
               payload: {
-                groupId: group.id,
-                userId: state.currentUser!.id,
+                groupId: group!.id,
+                userId: user.id,
                 systemMessage: {
                   id: `sys${Date.now()}`,
                   senderId: 'system',
-                  content: `${state.currentUser?.name} has left the group`,
+                  content: `${state.currentUser?.name} removed ${user.name} from the group`,
                   timestamp: new Date().toISOString(),
                   type: 'text',
                   reactions: []
                 }
               }
             });
-            handleClose();
+            dispatch({ type: 'ADD_TOAST', payload: { message: `✅ ${user.name} removed`, type: 'info' } });
           }
         }
       }
     });
+  };
+
+  const handlePromoteAdmin = (userId: string) => {
+    const user = state.users.find(u => u.id === userId);
+    dispatch({
+      type: 'PROMOTE_TO_ADMIN',
+      payload: {
+        groupId: group!.id,
+        userId,
+        systemMessage: {
+          id: `sys${Date.now()}`,
+          senderId: 'system',
+          content: `${user?.name} is now a group admin`,
+          timestamp: new Date().toISOString(),
+          type: 'text',
+          reactions: []
+        }
+      }
+    });
+    dispatch({ type: 'ADD_TOAST', payload: { message: `👑 ${user?.name} promoted to Admin`, type: 'success' } });
   };
 
   const renderTabContent = () => {
@@ -234,7 +235,7 @@ const RightPanel: React.FC = () => {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="bg-card border-border min-w-[160px] rounded-xl shadow-xl z-[var(--z-dropdown)]">
                         {!group?.admins.includes(member.id) ? (
-                          <DropdownMenuItem onClick={() => dispatch({ type: 'PROMOTE_TO_ADMIN', payload: { groupId: group!.id, userId: member.id } })}>
+                          <DropdownMenuItem onClick={() => handlePromoteAdmin(member.id)}>
                             <ShieldCheck className="h-4 w-4 text-secondary" /> Make Group Admin
                           </DropdownMenuItem>
                         ) : (
@@ -243,7 +244,7 @@ const RightPanel: React.FC = () => {
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive focus:bg-destructive/10">
+                        <DropdownMenuItem className="text-destructive focus:bg-destructive/10" onClick={() => handleKickMember(member)}>
                           <Trash2 className="h-4 w-4" /> Remove from Group
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -262,8 +263,11 @@ const RightPanel: React.FC = () => {
               <div className="h-20 w-20 rounded-2xl bg-secondary flex items-center justify-center text-white text-3xl font-bold shadow-xl shadow-secondary/20 relative">
                 {group?.name[0]}
                 {isMeAdmin && (
-                  <button className="absolute -bottom-1 -right-1 p-2 bg-card border border-border rounded-lg shadow-md hover:text-primary transition-all">
-                    <Edit className="h-4 w-4" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'editGroup', data: { group } } })} />
+                  <button 
+                    className="absolute -bottom-1 -right-1 p-2 bg-card border border-border rounded-lg shadow-md hover:text-primary transition-all"
+                    onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'editGroup', data: { group } } })}
+                  >
+                    <Edit className="h-4 w-4" />
                   </button>
                 )}
               </div>
@@ -309,10 +313,6 @@ const RightPanel: React.FC = () => {
                 </div>
               </div>
 
-              <div className="w-full mt-2 text-center">
-                <p className="text-[9px] text-green-600 font-bold uppercase tracking-widest">Active Now</p>
-              </div>
-              
               <div className="w-full mt-8 flex gap-3">
                 <Button className="flex-1 rounded-xl h-11 bg-primary text-white hover:bg-primary/90">Message</Button>
                 <Button variant="outline" className="flex-1 rounded-xl h-11 border-border" onClick={() => {
@@ -323,6 +323,55 @@ const RightPanel: React.FC = () => {
             </div>
           );
         }
+
+      case 'settings':
+        if (!isGroup || !isMeAdmin) return null;
+        return (
+          <div className="p-6 space-y-8">
+            <div>
+               <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4 flex items-center gap-2">
+                 <Shield className="h-3.5 w-3.5" /> Messaging Permissions
+               </h4>
+               <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-bold uppercase tracking-wider">Group Mode</Label>
+                    <Select 
+                      value={group?.settings?.mode || 'open'} 
+                      onValueChange={(val) => dispatch({ type: 'UPDATE_GROUP_SETTINGS', payload: { groupId: group!.id, settings: { mode: val } } })}
+                    >
+                      <SelectTrigger className="rounded-xl border-border h-11 bg-muted/20">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        <SelectItem value="open">Open (Everyone)</SelectItem>
+                        <SelectItem value="readonly">Read-only (Admins Only)</SelectItem>
+                        <SelectItem value="announcement">Announcement Mode</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+               </div>
+            </div>
+
+            <div>
+               <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4 flex items-center gap-2">
+                 <UserPlus className="h-3.5 w-3.5" /> Administration
+               </h4>
+               <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-card">
+                    <span className="text-xs font-medium">Allow members to invite</span>
+                    <Button variant="ghost" size="sm" className="text-[10px] uppercase font-bold text-primary">Toggle</Button>
+                  </div>
+               </div>
+            </div>
+            
+            <div className="pt-4 border-t">
+              <Button className="w-full gap-2 rounded-xl h-11 bg-primary text-white hover:bg-primary/90">
+                <Save className="h-4 w-4" />
+                Save Preferences
+              </Button>
+            </div>
+          </div>
+        );
 
       case 'media':
         return (
@@ -485,7 +534,7 @@ const RightPanel: React.FC = () => {
   return (
     <div 
       className={cn(
-        "w-[320px] border-l bg-card text-card-foreground h-full flex flex-col shrink-0 fixed right-0 top-0 transition-transform duration-300 z-[var(--z-right-panel)]",
+        "w-[320px] border-l bg-card text-card-foreground h-full flex flex-col shrink-0 fixed right-0 top-0 transition-transform duration-300 z-[var(--z-right-panel)] shadow-2xl",
         panel.open ? "translate-x-0" : "translate-x-full shadow-none"
       )}
       style={{ top: '56px', height: 'calc(100vh - 56px)' }}
@@ -497,11 +546,11 @@ const RightPanel: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-border bg-card sticky top-0 z-10">
+      <div className="flex border-b border-border bg-card sticky top-0 z-10 overflow-x-auto scrollbar-hide">
         {isGroup && (
           <button 
             onClick={() => dispatch({ type: 'SET_RIGHT_PANEL_TAB', payload: 'members' })}
-            className={cn("flex-1 py-3 text-[9px] font-bold tracking-widest relative transition-colors", panel.activeTab === 'members' ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+            className={cn("px-4 py-3 text-[9px] font-bold tracking-widest relative transition-colors shrink-0", panel.activeTab === 'members' ? "text-primary" : "text-muted-foreground hover:text-foreground")}
           >
             MEMBERS
             {panel.activeTab === 'members' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
@@ -509,100 +558,47 @@ const RightPanel: React.FC = () => {
         )}
         <button 
           onClick={() => dispatch({ type: 'SET_RIGHT_PANEL_TAB', payload: 'about' })}
-          className={cn("flex-1 py-3 text-[9px] font-bold tracking-widest relative transition-colors", panel.activeTab === 'about' ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+          className={cn("px-4 py-3 text-[9px] font-bold tracking-widest relative transition-colors shrink-0", panel.activeTab === 'about' ? "text-primary" : "text-muted-foreground hover:text-foreground")}
         >
           ABOUT
           {panel.activeTab === 'about' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
         </button>
         <button 
           onClick={() => dispatch({ type: 'SET_RIGHT_PANEL_TAB', payload: 'media' })}
-          className={cn("flex-1 py-3 text-[9px] font-bold tracking-widest relative transition-colors", panel.activeTab === 'media' ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+          className={cn("px-4 py-3 text-[9px] font-bold tracking-widest relative transition-colors shrink-0", panel.activeTab === 'media' ? "text-primary" : "text-muted-foreground hover:text-foreground")}
         >
           MEDIA
           {panel.activeTab === 'media' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
         </button>
         <button 
           onClick={() => dispatch({ type: 'SET_RIGHT_PANEL_TAB', payload: 'files' })}
-          className={cn("flex-1 py-3 text-[9px] font-bold tracking-widest relative transition-colors", panel.activeTab === 'files' ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+          className={cn("px-4 py-3 text-[9px] font-bold tracking-widest relative transition-colors shrink-0", panel.activeTab === 'files' ? "text-primary" : "text-muted-foreground hover:text-foreground")}
         >
           FILES
           {panel.activeTab === 'files' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
         </button>
         <button 
           onClick={() => dispatch({ type: 'SET_RIGHT_PANEL_TAB', payload: 'links' })}
-          className={cn("flex-1 py-3 text-[9px] font-bold tracking-widest relative transition-colors", panel.activeTab === 'links' ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+          className={cn("px-4 py-3 text-[9px] font-bold tracking-widest relative transition-colors shrink-0", panel.activeTab === 'links' ? "text-primary" : "text-muted-foreground hover:text-foreground")}
         >
           LINKS
           {panel.activeTab === 'links' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
         </button>
+        {isGroup && isMeAdmin && (
+          <button 
+            onClick={() => dispatch({ type: 'SET_RIGHT_PANEL_TAB', payload: 'settings' })}
+            className={cn("px-4 py-3 text-[9px] font-bold tracking-widest relative transition-colors shrink-0", panel.activeTab === 'settings' ? "text-primary" : "text-muted-foreground hover:text-foreground")}
+          >
+            SETTINGS
+            {panel.activeTab === 'settings' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
+          </button>
+        )}
       </div>
 
       {/* Content Area */}
       <ScrollArea className="flex-1">
         {renderTabContent()}
       </ScrollArea>
-
-      {/* Lightbox Implementation */}
-      {state.lightbox.open && (
-        <div className="fixed inset-0 z-[var(--z-toast)] bg-black/95 flex flex-col items-center justify-center p-8 transition-all animate-in fade-in duration-300">
-          <div className="absolute top-6 left-6 flex items-center gap-3">
-             <Avatar name={state.users.find(u => u.id === state.lightbox.items[state.lightbox.currentIndex].senderId)?.name || ''} src={state.users.find(u => u.id === state.lightbox.items[state.lightbox.currentIndex].senderId)?.avatar} size="sm" />
-             <div>
-               <p className="text-white text-xs font-bold">{state.users.find(u => u.id === state.lightbox.items[state.lightbox.currentIndex].senderId)?.name}</p>
-               <p className="text-white/50 text-[10px]">{format(new Date(state.lightbox.items[state.lightbox.currentIndex].timestamp), 'MMM d, h:mm a')}</p>
-             </div>
-          </div>
-          <div className="absolute top-6 right-6 flex items-center gap-2">
-            <button 
-              className="p-3 hover:bg-white/10 rounded-full text-white/70 transition-colors"
-              onClick={() => handleDownload(state.lightbox.items[state.lightbox.currentIndex].fileName)}
-            >
-              <Download className="h-6 w-6" />
-            </button>
-            <button 
-              className="p-3 hover:bg-white/10 rounded-full text-white/70 transition-colors"
-              onClick={() => dispatch({ type: 'CLOSE_LIGHTBOX' })}
-            >
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-          
-          <button 
-            className="absolute left-6 top-1/2 -translate-y-1/2 p-4 hover:bg-white/5 rounded-full text-white/50 hover:text-white transition-all"
-            onClick={() => dispatch({ type: 'NAVIGATE_LIGHTBOX', payload: -1 })}
-          >
-            <ArrowLeft className="h-10 w-10" />
-          </button>
-          
-          <div className="relative max-w-[80vw] max-h-[80vh]">
-            <img 
-              src={state.lightbox.items[state.lightbox.currentIndex].url} 
-              className="w-full h-full object-contain shadow-2xl rounded-sm"
-              alt="Lightbox Media" 
-            />
-            <div className="absolute -bottom-12 left-0 right-0 text-center">
-              <p className="text-white font-medium">{state.lightbox.items[state.lightbox.currentIndex].fileName}</p>
-              <Button 
-                variant="link" 
-                className="text-primary text-xs" 
-                onClick={() => {
-                  handleJumpToMessage(state.lightbox.items[state.lightbox.currentIndex].id);
-                  dispatch({ type: 'CLOSE_LIGHTBOX' });
-                }}
-              >
-                Jump to message
-              </Button>
-            </div>
-          </div>
-
-          <button 
-            className="absolute right-6 top-1/2 -translate-y-1/2 p-4 hover:bg-white/5 rounded-full text-white/50 hover:text-white transition-all"
-            onClick={() => dispatch({ type: 'NAVIGATE_LIGHTBOX', payload: 1 })}
-          >
-            <ArrowRight className="h-10 w-10" />
-          </button>
-        </div>
-      )}
     </div>
   );
 };
