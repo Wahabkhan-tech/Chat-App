@@ -21,7 +21,7 @@ export interface ActiveConversation {
 
 export interface AppNotification {
   id: string;
-  type: 'dm_message' | 'group_message' | 'mention' | 'group_added' | 'kicked' | 'promoted' | 'broadcast';
+  type: 'dm_message' | 'group_message' | 'mention' | 'group_added' | 'kicked' | 'promoted' | 'broadcast' | 'user_joined';
   recipientId: string;
   senderId?: string;
   conversationId?: string;
@@ -60,7 +60,7 @@ interface AppState {
   sharedFiles: SharedFile[];
   activeConversation: ActiveConversation | null;
   conversationMeta: Record<string, ConversationMeta>;
-  typingUsers: Record<string, string[]>; // convId -> userNames[]
+  typingUsers: Record<string, string[]>;
   notifications: AppNotification[];
   theme: ThemePreference;
   replyingTo: Message | null;
@@ -141,7 +141,7 @@ const initialState: AppState = {
   isAuthenticated: false,
   activeView: 'chat',
   users: mockUsers.map(u => ({ ...u, isActive: true })),
-  groups: mockGroups.map(g => ({ ...g, admins: g.admins || [g.adminId], settings: g.settings || { mode: 'open' } })),
+  groups: mockGroups,
   messages: mockMessages,
   sharedFiles: mockFiles,
   activeConversation: null,
@@ -226,7 +226,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         messages: { ...state.messages, [conversationId]: [...(state.messages[conversationId] || []), message] },
         conversationMeta: {
           ...state.conversationMeta,
-          [conversationId]: { ...meta, unreadCount: 0 } // Mark as read for sender
+          [conversationId]: { ...meta, unreadCount: 0 }
         },
         replyingTo: null
       };
