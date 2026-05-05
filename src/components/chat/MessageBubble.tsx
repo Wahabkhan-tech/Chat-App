@@ -8,9 +8,8 @@ import { cn } from '@/lib/utils';
 import Avatar from '../ui/Avatar';
 import FileCard from '../ui/FileCard';
 import { format } from 'date-fns';
-import { Reply, Forward, SmilePlus, Edit2, Trash2, MoreHorizontal, Check, X, ShieldAlert, Ban, Pin, CheckCheck, Clock } from 'lucide-react';
+import { Reply, Forward, SmilePlus, Edit2, Trash2, MoreHorizontal, Check, X, ShieldAlert, Ban, Pin, CheckCheck, Clock, Search, Download } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -85,6 +84,17 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
     dispatch({ type: 'SET_DELETE_CONFIRM', payload: null });
   };
 
+  const openLightbox = (idx: number) => {
+    const images = message.images || [];
+    dispatch({ 
+      type: 'OPEN_LIGHTBOX', 
+      payload: { 
+        items: images.map(img => ({ id: img.url, url: img.url, fileName: img.name, timestamp: message.timestamp, senderId: message.senderId })), 
+        index: idx 
+      } 
+    });
+  };
+
   if (isDeleted) {
     return (
       <div className={cn('flex gap-3 mb-1', isMe ? 'justify-end' : 'justify-start')}>
@@ -129,23 +139,66 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
       );
     }
 
-    if (message.type === 'text') {
+    const renderText = () => {
+      if (!message.content) return null;
       const content = message.content.replace(/@\[(.*?)\]\((.*?)\)/g, '<span class="text-accent bg-accent/10 px-1 rounded font-bold cursor-pointer" data-user-id="$2">@$1</span>');
       return <p className="text-sm whitespace-pre-wrap leading-relaxed" dangerouslySetInnerHTML={{ __html: content }} />;
+    };
+
+    if (message.type === 'image' || (message.images && message.images.length > 0)) {
+      const images = message.images || [];
+      const visibleImages = images.slice(0, 4);
+      const remainingCount = images.length - 4;
+
+      return (
+        <div className="space-y-3">
+          {renderText()}
+          <div className={cn(
+            "grid gap-2 overflow-hidden rounded-xl",
+            images.length === 1 ? "grid-cols-1 max-w-[320px]" : "grid-cols-2 max-w-[400px]"
+          )}>
+            {visibleImages.map((img, idx) => (
+              <div 
+                key={idx} 
+                className="relative aspect-video bg-muted group/img overflow-hidden cursor-pointer"
+                onClick={() => openLightbox(idx)}
+              >
+                <img src={img.url} alt={img.name} className="w-full h-full object-cover transition-transform group-hover/img:scale-105" />
+                
+                {/* Hover Overlay */}
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                  <Button variant="secondary" size="sm" className="h-8 w-8 p-0 rounded-full shadow-lg"><Search className="h-4 w-4" /></Button>
+                  <Button variant="secondary" size="sm" className="h-8 w-8 p-0 rounded-full shadow-lg" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_TOAST', payload: { message: `⬇ Downloading ${img.name}...`, type: 'info' } }); }}><Download className="h-4 w-4" /></Button>
+                </div>
+
+                {idx === 3 && remainingCount > 0 && (
+                  <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-lg font-bold">
+                    +{remainingCount} more
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
     }
 
-    return (
-      <FileCard 
-        name={message.content} 
-        type={message.fileType!} 
-        size={message.fileSize!} 
-        previewUrl={message.fileType === 'image' ? `https://picsum.photos/seed/${message.id}/400/300` : undefined}
-        className="border-none bg-transparent p-0 shadow-none"
-        showActionsInBubble
-        messageId={message.id}
-        onView={() => dispatch({ type: 'OPEN_LIGHTBOX', payload: { items: [{ id: message.id, url: `https://picsum.photos/seed/${message.id}/800/600`, fileName: message.content, timestamp: message.timestamp, senderId: message.senderId }], index: 0 } })}
-      />
-    );
+    if (message.type === 'file') {
+      return (
+        <FileCard 
+          name={message.content} 
+          type={message.fileType!} 
+          size={message.fileSize!} 
+          previewUrl={message.fileType === 'image' ? `https://picsum.photos/seed/${message.id}/400/300` : undefined}
+          className="border-none bg-transparent p-0 shadow-none"
+          showActionsInBubble
+          messageId={message.id}
+          onView={() => openLightbox(0)}
+        />
+      );
+    }
+
+    return renderText();
   };
 
   return (
@@ -231,7 +284,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
               ? 'bg-primary text-white border-primary rounded-2xl rounded-tr-none' 
               : 'bg-card text-card-foreground border-border rounded-2xl rounded-tl-none',
             isEditing && 'w-full shadow-2xl ring-4 ring-primary/10 border-primary',
-            message.content.includes(state.currentUser?.name || '---') && !isMe && 'ring-2 ring-accent/30 bg-accent/5'
+            message.content?.includes(state.currentUser?.name || '---') && !isMe && 'ring-2 ring-accent/30 bg-accent/5'
           )}
         >
           {renderContent()}

@@ -52,6 +52,13 @@ export interface ConversationMeta {
   hasUnreadMention: boolean;
 }
 
+export interface UploadedImage {
+  file: File;
+  previewUrl: string;
+  name: string;
+  size: string;
+}
+
 interface AppState {
   currentUser: User | null;
   isAuthenticated: boolean;
@@ -80,6 +87,7 @@ interface AppState {
     deleteConfirmMessageId: string | null;
     searchQuery: string;
     isSearchActive: boolean;
+    uploadedImages: UploadedImage[];
   };
   rightPanel: {
     open: boolean;
@@ -138,7 +146,10 @@ type AppAction =
   | { type: 'SET_THEME'; payload: ThemePreference }
   | { type: 'MARK_CONVERSATION_READ'; payload: string }
   | { type: 'MARK_CONVERSATION_UNREAD'; payload: string }
-  | { type: 'UNDO_DELETE'; payload: { conversationId: string; messageId: string } };
+  | { type: 'UNDO_DELETE'; payload: { conversationId: string; messageId: string } }
+  | { type: 'ADD_UPLOADED_IMAGES'; payload: UploadedImage[] }
+  | { type: 'REMOVE_UPLOADED_IMAGE'; payload: number }
+  | { type: 'CLEAR_UPLOADED_IMAGES' };
 
 const initialState: AppState = {
   currentUser: null,
@@ -159,7 +170,13 @@ const initialState: AppState = {
   modalData: null,
   toasts: [],
   lightbox: { open: false, currentIndex: 0, items: [] },
-  chatUI: { editingMessageId: null, deleteConfirmMessageId: null, searchQuery: '', isSearchActive: false },
+  chatUI: { 
+    editingMessageId: null, 
+    deleteConfirmMessageId: null, 
+    searchQuery: '', 
+    isSearchActive: false,
+    uploadedImages: []
+  },
   rightPanel: {
     open: false,
     activeTab: 'about',
@@ -246,7 +263,8 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           ...state.conversationMeta,
           [conversationId]: { ...meta, unreadCount: 0 }
         },
-        replyingTo: null
+        replyingTo: null,
+        chatUI: { ...state.chatUI, uploadedImages: [] }
       };
     }
     case 'EDIT_MESSAGE':
@@ -287,7 +305,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         activeConversation: action.payload,
         activeView: action.payload ? 'chat' : state.activeView,
         conversationMeta: convId ? { ...state.conversationMeta, [convId]: newMeta! } : state.conversationMeta,
-        chatUI: { ...state.chatUI, isSearchActive: false, searchQuery: '' }
+        chatUI: { ...state.chatUI, isSearchActive: false, searchQuery: '', uploadedImages: [] }
       };
     }
     case 'PIN_CONVERSATION':
@@ -460,6 +478,30 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         messages: {
           ...state.messages,
           [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => m.id === action.payload.messageId ? { ...m, isDeleted: false, deletedBy: undefined, deletedAt: undefined } : m)
+        }
+      };
+    case 'ADD_UPLOADED_IMAGES':
+      return {
+        ...state,
+        chatUI: {
+          ...state.chatUI,
+          uploadedImages: [...state.chatUI.uploadedImages, ...action.payload].slice(0, 5)
+        }
+      };
+    case 'REMOVE_UPLOADED_IMAGE':
+      return {
+        ...state,
+        chatUI: {
+          ...state.chatUI,
+          uploadedImages: state.chatUI.uploadedImages.filter((_, i) => i !== action.payload)
+        }
+      };
+    case 'CLEAR_UPLOADED_IMAGES':
+      return {
+        ...state,
+        chatUI: {
+          ...state.chatUI,
+          uploadedImages: []
         }
       };
     default:

@@ -93,6 +93,28 @@ const ChatArea: React.FC = () => {
     }
   };
 
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    
+    const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+    if (files.length === 0) return;
+
+    if (state.chatUI.uploadedImages.length + files.length > 5) {
+      dispatch({ type: 'ADD_TOAST', payload: { message: 'Max 5 images per message', type: 'error' } });
+      return;
+    }
+
+    const newImages = files.map(file => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+      name: file.name,
+      size: `${(file.size / 1024).toFixed(1)} KB`
+    }));
+
+    dispatch({ type: 'ADD_UPLOADED_IMAGES', payload: newImages });
+  };
+
   if (!state.activeConversation) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center bg-background p-8 text-center animate-in fade-in">
@@ -107,10 +129,10 @@ const ChatArea: React.FC = () => {
 
   return (
     <div 
-      className={cn("flex-1 flex flex-col bg-background overflow-hidden relative transition-all", isDragging && "bg-primary/5")}
+      className={cn("flex-1 flex flex-col bg-background overflow-hidden relative transition-all", isDragging && "bg-primary/5 ring-4 ring-inset ring-primary/20")}
       onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
       onDragLeave={() => setIsDragging(false)}
-      onDrop={(e) => { e.preventDefault(); setIsDragging(false); }}
+      onDrop={handleDrop}
     >
       {/* Header */}
       <div className="h-14 border-b border-border bg-card text-card-foreground flex items-center justify-between px-6 shrink-0 z-20 shadow-sm">

@@ -1,9 +1,15 @@
-export type MessageType = 'text' | 'file' | 'system';
+export type MessageType = 'text' | 'file' | 'system' | 'image';
 export type FileType = 'pdf' | 'pptx' | 'xlsx' | 'docx' | 'image';
 
 export interface Reaction {
   emoji: string;
   users: string[];
+}
+
+export interface MessageImage {
+  url: string;
+  name: string;
+  size: string;
 }
 
 export interface Message {
@@ -14,6 +20,7 @@ export interface Message {
   type: MessageType;
   fileType?: FileType;
   fileSize?: string;
+  images?: MessageImage[];
   reactions: Reaction[];
   replyTo?: string; 
   editedAt?: string;
@@ -22,6 +29,7 @@ export interface Message {
   deletedBy?: string;
   hiddenFor?: string[];
   mentions?: string[];
+  status?: 'sending' | 'sent' | 'delivered' | 'seen';
 }
 
 export const mockMessages: Record<string, Message[]> = {

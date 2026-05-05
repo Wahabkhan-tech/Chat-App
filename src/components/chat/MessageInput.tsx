@@ -3,17 +3,16 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { Paperclip, Send, Smile, X, CornerDownRight, AtSign, Lock, ShieldAlert } from 'lucide-react';
+import { Paperclip, Send, Smile, X, CornerDownRight, AtSign, Lock, ShieldAlert, Plus, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Message, FileType } from '@/mock/messages';
+import { Message, FileType, MessageImage } from '@/mock/messages';
 import Avatar from '../ui/Avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const MessageInput: React.FC = () => {
   const { state, dispatch } = useAppContext();
   const [inputText, setInputText] = useState('');
-  const [attachedFile, setAttachedFile] = useState<{ name: string; size: string; type: FileType } | null>(null);
   
   const [showMentions, setShowMentions] = useState(false);
   const [mentionSearch, setMentionSearch] = useState('');
@@ -30,6 +29,8 @@ const MessageInput: React.FC = () => {
   const isReadOnly = group?.settings?.messagePermission === 'admin_only' && !isAdmin;
   const isAnnouncement = group?.settings?.messagePermission === 'announcement' && !isAdmin;
 
+  const uploadedImages = state.chatUI.uploadedImages;
+
   const groupMembers = group 
     ? state.users.filter(u => group.members.includes(u.id) && u.id !== state.currentUser?.id && u.isActive)
     : [];
@@ -45,19 +46,44 @@ const MessageInput: React.FC = () => {
     }
   }, [inputText]);
 
+  const processFiles = (files: FileList | File[]) => {
+    const fileList = Array.from(files).filter(f => f.type.startsWith('image/'));
+    if (fileList.length === 0) return;
+
+    if (uploadedImages.length + fileList.length > 5) {
+      dispatch({ type: 'ADD_TOAST', payload: { message: 'Max 5 images per message', type: 'error' } });
+      return;
+    }
+
+    const newImages = fileList.map(file => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+      name: file.name,
+      size: `${(file.size / 1024).toFixed(1)} KB`
+    }));
+
+    dispatch({ type: 'ADD_UPLOADED_IMAGES', payload: newImages });
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    if (e.clipboardData.files.length > 0) {
+      e.preventDefault();
+      processFiles(e.clipboardData.files);
+    }
+  };
+
   const handleSendMessage = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if ((!inputText.trim() && !attachedFile) || !activeConversation || isEditing || isReadOnly || isAnnouncement) return;
+    if ((!inputText.trim() && uploadedImages.length === 0) || !activeConversation || isEditing || isReadOnly || isAnnouncement) return;
 
     const msgId = `m${Date.now()}`;
     const newMessage: Message = {
       id: msgId,
       senderId: state.currentUser?.id || 'u1',
-      content: attachedFile ? attachedFile.name : inputText,
+      content: inputText.trim(),
       timestamp: new Date().toISOString(),
-      type: attachedFile ? 'file' : 'text',
-      fileType: attachedFile ? attachedFile.type : undefined,
-      fileSize: attachedFile ? attachedFile.size : undefined,
+      type: uploadedImages.length > 0 ? 'image' : 'text',
+      images: uploadedImages.map(img => ({ url: img.previewUrl, name: img.name, size: img.size })),
       reactions: [],
       replyTo: state.replyingTo?.id,
       mentions: extractMentions(inputText),
@@ -87,7 +113,7 @@ const MessageInput: React.FC = () => {
           conversationId: activeConversation.id,
           messageId: msgId,
           title: isMentioned ? `Mentioned in ${activeConversation.name}` : (activeConversation.type === 'dm' ? state.currentUser?.name : activeConversation.name) || 'New Message',
-          body: isMentioned ? `${state.currentUser?.name} tagged you` : `${state.currentUser?.name}: ${newMessage.content.slice(0, 50)}`,
+          body: isMentioned ? `${state.currentUser?.name} tagged you` : `${state.currentUser?.name}: ${newMessage.content.slice(0, 50) || (uploadedImages.length > 0 ? 'Sent images' : '')}`,
           timestamp: newMessage.timestamp,
           read: false
         }
@@ -95,8 +121,8 @@ const MessageInput: React.FC = () => {
     });
 
     setInputText('');
-    setAttachedFile(null);
     dispatch({ type: 'SET_REPLYING_TO', payload: null });
+    dispatch({ type: 'CLEAR_UPLOADED_IMAGES' });
   };
 
   const extractMentions = (text: string) => {
@@ -127,6 +153,22 @@ const MessageInput: React.FC = () => {
     setInputText(newText);
     setShowMentions(false);
     textareaRef.current?.focus();
+  };
+
+  const openPreviewLightbox = (idx: number) => {
+    dispatch({
+      type: 'OPEN_LIGHTBOX',
+      payload: {
+        items: uploadedImages.map(img => ({
+          id: img.previewUrl,
+          url: img.previewUrl,
+          fileName: img.name,
+          timestamp: new Date().toISOString(),
+          senderId: state.currentUser?.id
+        })),
+        index: idx
+      }
+    });
   };
 
   if (isReadOnly || isAnnouncement) {
@@ -174,6 +216,32 @@ const MessageInput: React.FC = () => {
       )}
 
       <div className={cn("bg-card border border-border rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 transition-all shadow-xl", isEditing && "opacity-50 cursor-not-allowed grayscale")}>
+        
+        {/* Image Previews */}
+        {uploadedImages.length > 0 && (
+          <div className="p-4 bg-muted/20 border-b border-border flex flex-wrap gap-2 animate-in slide-in-from-bottom-2">
+            {uploadedImages.map((img, idx) => (
+              <div key={idx} className="relative w-20 h-20 rounded-xl overflow-hidden group/thumb border border-border bg-card shadow-sm shrink-0">
+                <img src={img.previewUrl} alt="preview" className="w-full h-full object-cover transition-transform group-hover/thumb:scale-110" />
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                  <button type="button" onClick={() => openPreviewLightbox(idx)} className="p-1 bg-white/20 rounded-lg hover:bg-white/40 text-white transition-colors"><Search className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => dispatch({ type: 'REMOVE_UPLOADED_IMAGE', payload: idx })} className="p-1 bg-destructive/80 rounded-lg hover:bg-destructive text-white transition-colors"><X className="h-3.5 w-3.5" /></button>
+                </div>
+              </div>
+            ))}
+            {uploadedImages.length < 5 && (
+              <button 
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="w-20 h-20 rounded-xl border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center text-muted-foreground hover:border-primary hover:text-primary transition-all bg-card/50"
+              >
+                <Plus className="h-5 w-5 mb-1" />
+                <span className="text-[9px] font-bold uppercase">Add</span>
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Reply */}
         {state.replyingTo && (
           <div className="p-3 bg-muted/40 border-b border-border flex items-center justify-between animate-in slide-in-from-bottom-1">
@@ -192,6 +260,7 @@ const MessageInput: React.FC = () => {
           <textarea
             ref={textareaRef}
             disabled={isEditing}
+            onPaste={handlePaste}
             placeholder={isEditing ? "Finish editing the message above first" : `Message ${activeConversation?.name}...`}
             className="w-full p-4 bg-transparent outline-none resize-none min-h-[56px] max-h-[160px] text-sm text-foreground placeholder:text-muted-foreground/60"
             rows={1}
@@ -210,15 +279,14 @@ const MessageInput: React.FC = () => {
             <div className="flex items-center gap-1">
               <button type="button" disabled={isEditing} className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all" onClick={() => fileInputRef.current?.click()}><Paperclip className="h-4 w-4" /></button>
               <button type="button" disabled={isEditing} className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all"><Smile className="h-4 w-4" /></button>
-              <input type="file" ref={fileInputRef} className="hidden" onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) setAttachedFile({ name: file.name, size: `${(file.size / 1024 / 1024).toFixed(1)} MB`, type: 'pdf' });
+              <input type="file" multiple accept="image/*" ref={fileInputRef} className="hidden" onChange={(e) => {
+                if (e.target.files) processFiles(e.target.files);
               }} />
             </div>
             <button 
               type="submit" 
-              disabled={(!inputText.trim() && !attachedFile) || isEditing}
-              className={cn('p-2 rounded-xl transition-all flex items-center gap-2 px-5 shadow-lg', (inputText.trim() || attachedFile) && !isEditing ? 'bg-primary text-white hover:bg-primary/90 hover:scale-105' : 'bg-muted text-muted-foreground cursor-not-allowed')}
+              disabled={(!inputText.trim() && uploadedImages.length === 0) || isEditing}
+              className={cn('p-2 rounded-xl transition-all flex items-center gap-2 px-5 shadow-lg', (inputText.trim() || uploadedImages.length > 0) && !isEditing ? 'bg-primary text-white hover:bg-primary/90 hover:scale-105' : 'bg-muted text-muted-foreground cursor-not-allowed')}
             >
               <span className="text-[11px] font-bold uppercase tracking-widest">Send</span>
               <Send className="h-4 w-4" />
