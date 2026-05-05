@@ -78,7 +78,13 @@ interface AppState {
     deleteConfirmMessageId: string | null;
     searchQuery: string;
     isSearchActive: boolean;
-  }
+  };
+  rightPanel: {
+    open: boolean;
+    activeTab: 'members' | 'about' | 'media' | 'files' | 'links';
+    mediaView: 'grid' | 'list';
+    filesSort: 'newest' | 'largest' | 'nameAZ';
+  };
 }
 
 type AppAction =
@@ -116,7 +122,19 @@ type AppAction =
   | { type: 'REMOVE_TOAST'; payload: number }
   | { type: 'SET_REPLYING_TO'; payload: Message | null }
   | { type: 'SET_CHAT_SEARCH'; payload: { active: boolean; query: string } }
-  | { type: 'ADD_REACTION'; payload: { conversationId: string; messageId: string; emoji: string; userId: string } };
+  | { type: 'ADD_REACTION'; payload: { conversationId: string; messageId: string; emoji: string; userId: string } }
+  | { type: 'TOGGLE_RIGHT_PANEL'; payload?: boolean }
+  | { type: 'SET_RIGHT_PANEL_TAB'; payload: AppState['rightPanel']['activeTab'] }
+  | { type: 'SET_MEDIA_VIEW'; payload: AppState['rightPanel']['mediaView'] }
+  | { type: 'SET_FILES_SORT'; payload: AppState['rightPanel']['filesSort'] }
+  | { type: 'TOGGLE_MUTE_GROUP'; payload: string }
+  | { type: 'PROMOTE_TO_ADMIN'; payload: { groupId: string; userId: string } }
+  | { type: 'DEMOTE_FROM_ADMIN'; payload: { groupId: string; userId: string } }
+  | { type: 'OPEN_LIGHTBOX'; payload: { items: any[]; index: number } }
+  | { type: 'CLOSE_LIGHTBOX' }
+  | { type: 'NAVIGATE_LIGHTBOX'; payload: number }
+  | { type: 'SET_THEME'; payload: ThemePreference }
+  | { type: 'UNDO_DELETE'; payload: { conversationId: string; messageId: string } };
 
 const initialState: AppState = {
   currentUser: null,
@@ -137,7 +155,13 @@ const initialState: AppState = {
   modalData: null,
   toasts: [],
   lightbox: { open: false, currentIndex: 0, items: [] },
-  chatUI: { editingMessageId: null, deleteConfirmMessageId: null, searchQuery: '', isSearchActive: false }
+  chatUI: { editingMessageId: null, deleteConfirmMessageId: null, searchQuery: '', isSearchActive: false },
+  rightPanel: {
+    open: false,
+    activeTab: 'about',
+    mediaView: 'grid',
+    filesSort: 'newest'
+  }
 };
 
 const appReducer = (state: AppState, action: AppAction): AppState => {
@@ -338,6 +362,64 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       });
       return { ...state, messages: { ...state.messages, [conversationId]: updatedMessages } };
     }
+    case 'TOGGLE_RIGHT_PANEL':
+      return {
+        ...state,
+        rightPanel: {
+          ...state.rightPanel,
+          open: action.payload !== undefined ? action.payload : !state.rightPanel.open
+        }
+      };
+    case 'SET_RIGHT_PANEL_TAB':
+      return {
+        ...state,
+        rightPanel: { ...state.rightPanel, activeTab: action.payload }
+      };
+    case 'SET_MEDIA_VIEW':
+      return {
+        ...state,
+        rightPanel: { ...state.rightPanel, mediaView: action.payload }
+      };
+    case 'SET_FILES_SORT':
+      return {
+        ...state,
+        rightPanel: { ...state.rightPanel, filesSort: action.payload }
+      };
+    case 'TOGGLE_MUTE_GROUP':
+      return {
+        ...state,
+        groups: state.groups.map(g => g.id === action.payload ? { ...g, muted: !g.muted } : g)
+      };
+    case 'PROMOTE_TO_ADMIN':
+      return {
+        ...state,
+        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, admins: [...new Set([...g.admins, action.payload.userId])] } : g)
+      };
+    case 'DEMOTE_FROM_ADMIN':
+      return {
+        ...state,
+        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, admins: g.admins.filter(a => a !== action.payload.userId) } : g)
+      };
+    case 'OPEN_LIGHTBOX':
+      return {
+        ...state,
+        lightbox: { open: true, items: action.payload.items, currentIndex: action.payload.index }
+      };
+    case 'CLOSE_LIGHTBOX':
+      return { ...state, lightbox: { ...state.lightbox, open: false } };
+    case 'NAVIGATE_LIGHTBOX':
+      const newIdx = (state.lightbox.currentIndex + action.payload + state.lightbox.items.length) % state.lightbox.items.length;
+      return { ...state, lightbox: { ...state.lightbox, currentIndex: newIdx } };
+    case 'SET_THEME':
+      return { ...state, theme: action.payload };
+    case 'UNDO_DELETE':
+      return {
+        ...state,
+        messages: {
+          ...state.messages,
+          [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => m.id === action.payload.messageId ? { ...m, isDeleted: false, deletedBy: undefined, deletedAt: undefined } : m)
+        }
+      };
     default:
       return state;
   }
