@@ -4,18 +4,20 @@
 import React, { useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import KPICard from '../ui/KPICard';
-import { Users, Shield, MessageCircle, Activity, UserPlus, Users2, MoreVertical, Edit2, Ban, CheckCircle, Eye, Search } from 'lucide-react';
+import { Users, Shield, MessageCircle, Activity, UserPlus, Users2, MoreVertical, Edit2, Ban, CheckCircle, Eye, Search, Trash2, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Avatar from '../ui/Avatar';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { User } from '@/mock/users';
+import { Group } from '@/mock/groups';
 import { Input } from '@/components/ui/input';
+import { format } from 'date-fns';
 
 const AdminDashboard: React.FC = () => {
   const { state, dispatch } = useAppContext();
-  const [userSearch, setUserSearch] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState<'users' | 'groups'>('users');
 
   const totalUsers = state.users.filter(u => u.isActive).length;
@@ -24,9 +26,14 @@ const AdminDashboard: React.FC = () => {
   const totalGroups = state.groups.length;
 
   const filteredUsers = state.users.filter(u => 
-    u.name.toLowerCase().includes(userSearch.toLowerCase()) || 
-    u.email.toLowerCase().includes(userSearch.toLowerCase())
+    u.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    u.email.toLowerCase().includes(searchTerm.toLowerCase())
   ).sort((a, b) => (a.isActive === b.isActive) ? 0 : a.isActive ? -1 : 1);
+
+  const filteredGroups = state.groups.filter(g => 
+    g.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (g.description && g.description.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
 
   const handleDeactivate = (user: User) => {
     dispatch({
@@ -51,6 +58,33 @@ const AdminDashboard: React.FC = () => {
   const handleReactivate = (user: User) => {
     dispatch({ type: 'REACTIVATE_USER', payload: user.id });
     dispatch({ type: 'ADD_TOAST', payload: { message: `🟢 ${user.name} has been reactivated`, type: 'success' } });
+  };
+
+  const handleDeleteGroup = (group: Group) => {
+    dispatch({
+      type: 'OPEN_MODAL',
+      payload: {
+        type: 'confirm',
+        data: {
+          title: 'Delete Group',
+          confirmStyle: 'danger',
+          requireName: group.name,
+          body: `Are you sure you want to delete "${group.name}"? This will permanently remove all messages and files associated with this group.`,
+          confirmLabel: 'Delete Permanently',
+          onConfirm: async () => {
+            dispatch({ type: 'DELETE_GROUP', payload: group.id });
+            dispatch({ type: 'ADD_TOAST', payload: { message: `🗑 Group "${group.name}" deleted`, type: 'info' } });
+          }
+        }
+      }
+    });
+  };
+
+  const handleGoToChat = (group: Group) => {
+    dispatch({ 
+      type: 'SET_ACTIVE_CONVERSATION', 
+      payload: { type: 'group', id: group.id, name: group.name, avatar: group.avatar } 
+    });
   };
 
   return (
@@ -85,13 +119,13 @@ const AdminDashboard: React.FC = () => {
           <div className="p-6 border-b border-border flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card/50">
             <div className="flex gap-1 bg-muted p-1 rounded-xl">
               <button 
-                onClick={() => setActiveTab('users')}
+                onClick={() => { setActiveTab('users'); setSearchTerm(''); }}
                 className={cn("px-4 py-2 text-xs font-bold rounded-lg transition-all", activeTab === 'users' ? "bg-card shadow-sm text-primary" : "text-muted-foreground hover:text-foreground")}
               >
                 Team Directory
               </button>
               <button 
-                onClick={() => setActiveTab('groups')}
+                onClick={() => { setActiveTab('groups'); setSearchTerm(''); }}
                 className={cn("px-4 py-2 text-xs font-bold rounded-lg transition-all", activeTab === 'groups' ? "bg-card shadow-sm text-primary" : "text-muted-foreground hover:text-foreground")}
               >
                 Managed Groups
@@ -101,10 +135,10 @@ const AdminDashboard: React.FC = () => {
             <div className="relative w-full md:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
-                placeholder="Search by name or email..." 
+                placeholder={activeTab === 'users' ? "Search by name or email..." : "Search groups..."} 
                 className="pl-9 h-10 rounded-xl border-muted/30 text-sm"
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
           </div>
@@ -187,15 +221,79 @@ const AdminDashboard: React.FC = () => {
                 </tbody>
               </table>
             ) : (
-              <div className="p-12 text-center flex flex-col items-center">
-                <MessageCircle className="h-12 w-12 text-muted-foreground/30 mb-4" />
-                <h3 className="text-lg font-bold">Group Management</h3>
-                <p className="text-sm text-muted-foreground max-w-sm mt-2 mb-6">Centralized group controls for site administrators allow for workspace organization.</p>
-                <Button className="gap-2 rounded-xl" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'createGroup' } })}>
-                  <Users2 className="h-4 w-4" />
-                  Create New Group
-                </Button>
-              </div>
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-muted/30 text-left">
+                    <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Group</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Description</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest text-center">Members</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest text-center">Admins</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Created</th>
+                    <th className="px-6 py-4 text-[10px] font-bold text-muted-foreground uppercase tracking-widest text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredGroups.map(group => (
+                    <tr key={group.id} className="hover:bg-muted/20 transition-all group">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-white font-bold shadow-sm shrink-0">
+                            {group.name[0]}
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">{group.name}</p>
+                            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">ID: {group.id}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 max-w-xs">
+                        <p className="text-sm text-muted-foreground truncate">{group.description || 'No description provided.'}</p>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center">
+                        <Badge variant="outline" className="text-xs font-bold border-border bg-muted/20">
+                          {group.members.length}
+                        </Badge>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-center">
+                        <Badge variant="secondary" className="text-xs font-bold bg-primary/10 text-primary border-none">
+                          {group.admins?.length || 1}
+                        </Badge>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground font-medium">
+                        {format(new Date(group.createdAt), 'MMM d, yyyy')}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button className="p-2 hover:bg-muted rounded-xl transition-all"><MoreVertical className="h-4 w-4 text-muted-foreground" /></button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="bg-card border-border min-w-[180px] rounded-xl shadow-xl z-[var(--z-dropdown)]">
+                            <DropdownMenuItem className="gap-2 py-2.5 font-medium cursor-pointer" onClick={() => handleGoToChat(group)}>
+                              <MessageSquare className="h-4 w-4 text-muted-foreground" /> View Chat
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="gap-2 py-2.5 font-medium cursor-pointer" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'editGroup', data: { group } } })}>
+                              <Edit2 className="h-4 w-4 text-primary" /> Edit Group
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="gap-2 py-2.5 text-destructive font-medium cursor-pointer focus:bg-destructive/10" onClick={() => handleDeleteGroup(group)}>
+                              <Trash2 className="h-4 w-4" /> Delete Group
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredGroups.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-20 text-center">
+                        <MessageCircle className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
+                        <h3 className="text-lg font-bold">No groups found</h3>
+                        <p className="text-sm text-muted-foreground max-w-sm mx-auto mt-2">Try adjusting your search term or create a new group.</p>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             )}
           </div>
         </div>
@@ -205,3 +303,5 @@ const AdminDashboard: React.FC = () => {
 };
 
 export default AdminDashboard;
+
+    
