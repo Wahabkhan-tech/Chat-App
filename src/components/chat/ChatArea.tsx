@@ -136,7 +136,10 @@ const ChatArea: React.FC = () => {
     >
       {/* Header */}
       <div className="h-14 border-b border-border bg-card text-card-foreground flex items-center justify-between px-6 shrink-0 z-20 shadow-sm">
-        <div className="flex items-center gap-3">
+        <div 
+          className="flex items-center gap-3 cursor-pointer group/header hover:opacity-90 transition-all active:scale-[0.98]"
+          onClick={() => dispatch({ type: 'TOGGLE_RIGHT_PANEL', payload: true })}
+        >
           <Avatar 
             name={state.activeConversation.name} 
             src={state.activeConversation.avatar} 
@@ -146,10 +149,13 @@ const ChatArea: React.FC = () => {
           />
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-bold text-sm leading-tight">{state.activeConversation.name}</h3>
+              <h3 className="font-bold text-sm leading-tight group-hover/header:text-primary transition-colors">{state.activeConversation.name}</h3>
               {meta?.muted && (
                 <button 
-                  onClick={() => dispatch({ type: 'UNMUTE_CONVERSATION', payload: state.activeConversation!.id })}
+                  onClick={(e) => { 
+                    e.stopPropagation(); 
+                    dispatch({ type: 'UNMUTE_CONVERSATION', payload: state.activeConversation!.id }); 
+                  }}
                   className="flex items-center gap-1.5 px-2 py-0.5 bg-muted border rounded-full group hover:border-primary/30 transition-all"
                 >
                   <VolumeX className="h-3 w-3 text-muted-foreground group-hover:text-primary" />
