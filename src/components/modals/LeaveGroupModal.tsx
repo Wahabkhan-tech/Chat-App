@@ -97,11 +97,8 @@ const LeaveGroupModal: React.FC = () => {
             groupId: group.id,
             leavingUserId: state.currentUser!.id,
             newAdminId,
+            systemMessages: messages
           }
-        });
-        // We also need to send the messages since TRANSFER_ADMIN_AND_LEAVE doesn't take systemMessages in refined reducer
-        messages.forEach(msg => {
-          dispatch({ type: 'SEND_MESSAGE', payload: { conversationId: group.id, message: msg } });
         });
       } else {
         dispatch({

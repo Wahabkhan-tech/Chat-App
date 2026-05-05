@@ -234,7 +234,25 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     case 'REMOVE_GROUP_MEMBER':
       return {
         ...state,
-        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, members: g.members.filter(m => m !== action.payload.userId), admins: g.admins.filter(a => a !== action.payload.userId) } : g),
+        groups: state.groups.map(g => {
+          if (g.id !== action.payload.groupId) return g;
+          
+          const newMembers = g.members.filter(m => m !== action.payload.userId);
+          const newAdmins = g.admins.filter(a => a !== action.payload.userId);
+          let newOwnerId = g.ownerId;
+          
+          if (action.payload.userId === g.ownerId) {
+            // Succession Logic: If owner removed, pick next admin or member
+            newOwnerId = newAdmins[0] || newMembers[0] || '';
+          }
+          
+          return {
+            ...g,
+            members: newMembers,
+            admins: newAdmins,
+            ownerId: newOwnerId
+          };
+        }),
         messages: { ...state.messages, [action.payload.groupId]: [...(state.messages[action.payload.groupId] || []), action.payload.systemMessage] },
         activeConversation: (state.activeConversation?.id === action.payload.groupId && state.currentUser?.id === action.payload.userId) ? null : state.activeConversation
       };
@@ -259,7 +277,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         groups: state.groups.map(g => g.id === action.payload.groupId ? {
           ...g,
           ownerId: action.payload.newOwnerId,
-          admins: [...new Set([...g.admins, action.payload.newOwnerId, action.payload.oldOwnerId])] // Both are admins now
+          admins: [...new Set([...g.admins, action.payload.newOwnerId, action.payload.oldOwnerId])] // Old owner stays co-admin
         } : g),
         messages: {
           ...state.messages,
