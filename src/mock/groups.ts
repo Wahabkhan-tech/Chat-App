@@ -5,6 +5,7 @@ export interface GroupSettings {
   allowMemberLeave: boolean;
   slowMode: boolean;
   slowModeSeconds: number;
+  mode?: string;
 }
 
 export interface Group {
@@ -12,6 +13,7 @@ export interface Group {
   name: string;
   description: string;
   createdBy: string;
+  ownerId: string; // The primary administrator
   admins: string[];
   members: string[];
   createdAt: string;
@@ -26,6 +28,7 @@ export const mockGroups: Group[] = [
     name: 'Q2 Sprint Team',
     description: 'Engineering sprint coordination for Q2',
     createdBy: 'u1',
+    ownerId: 'u1',
     admins: ['u1'],
     members: ['u1', 'u2', 'u4'],
     createdAt: '2024-04-01T09:00:00Z',
@@ -43,6 +46,7 @@ export const mockGroups: Group[] = [
     name: 'Brand & Design',
     description: 'Brand refresh and design system',
     createdBy: 'u2',
+    ownerId: 'u2',
     admins: ['u2'],
     members: ['u2', 'u3', 'u6'],
     createdAt: '2024-03-20T10:00:00Z',
@@ -60,6 +64,7 @@ export const mockGroups: Group[] = [
     name: 'Marketing Ops',
     description: 'Campaign planning and outreach',
     createdBy: 'u1',
+    ownerId: 'u1',
     admins: ['u1'],
     members: ['u1', 'u3', 'u5'],
     createdAt: '2024-03-10T11:00:00Z',

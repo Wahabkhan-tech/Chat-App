@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import Modal from '../ui/Modal';
 import { Button } from '@/components/ui/button';
-import { ShieldAlert, Loader2, LogOut, ChevronRight, Search } from 'lucide-react';
+import { ShieldAlert, Loader2, LogOut, ChevronRight, Search, Crown } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Input } from '@/components/ui/input';
@@ -22,7 +22,7 @@ const LeaveGroupModal: React.FC = () => {
 
   if (!isOpen || !group) return null;
 
-  const isLastAdmin = group.admins.length === 1 && group.admins[0] === state.currentUser?.id;
+  const isOwner = group.ownerId === state.currentUser?.id;
   const isOnlyMember = group.members.length === 1;
 
   const eligibleMembers = state.users.filter(u => 
@@ -49,19 +49,19 @@ const LeaveGroupModal: React.FC = () => {
       return;
     }
 
-    if (isLastAdmin && !newAdminId) return;
+    if (isOwner && !newAdminId) return;
 
     setIsLoading(true);
     
     setTimeout(() => {
       const messages = [];
       
-      if (isLastAdmin) {
+      if (isOwner) {
         const newAdmin = state.users.find(u => u.id === newAdminId);
         messages.push({
           id: `sys-p-${Date.now()}`,
           senderId: 'system',
-          content: `${newAdmin?.name} is now an admin`,
+          content: `Ownership was transferred to ${newAdmin?.name}`,
           timestamp: new Date(Date.now() - 1000).toISOString(),
           type: 'text',
           reactions: []
@@ -71,10 +71,10 @@ const LeaveGroupModal: React.FC = () => {
           type: 'ADD_NOTIFICATION',
           payload: {
             id: `p_${Date.now()}`,
-            type: 'promoted',
+            type: 'ownership_transferred',
             recipientId: newAdminId,
-            title: 'You are now a group admin',
-            body: `${state.currentUser?.name} made you admin of ${group.name} before leaving`,
+            title: 'You are now the group owner',
+            body: `${state.currentUser?.name} transferred ownership to you before leaving`,
             timestamp: new Date().toISOString(),
             read: false
           }
@@ -90,15 +90,18 @@ const LeaveGroupModal: React.FC = () => {
         reactions: []
       });
 
-      if (isLastAdmin) {
+      if (isOwner) {
         dispatch({
           type: 'TRANSFER_ADMIN_AND_LEAVE',
           payload: {
             groupId: group.id,
             leavingUserId: state.currentUser!.id,
             newAdminId,
-            systemMessages: messages
           }
+        });
+        // We also need to send the messages since TRANSFER_ADMIN_AND_LEAVE doesn't take systemMessages in refined reducer
+        messages.forEach(msg => {
+          dispatch({ type: 'SEND_MESSAGE', payload: { conversationId: group.id, message: msg } });
         });
       } else {
         dispatch({
@@ -133,14 +136,14 @@ const LeaveGroupModal: React.FC = () => {
           </div>
         </div>
 
-        {isLastAdmin && !isOnlyMember && (
+        {isOwner && !isOnlyMember && (
           <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 space-y-4 animate-in fade-in zoom-in-95">
             <div className="flex gap-3">
-              <ShieldAlert className="h-5 w-5 text-orange-600 shrink-0 mt-0.5" />
+              <Crown className="h-5 w-5 text-orange-600 shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-sm font-bold text-orange-800">Assign New Admin</h4>
+                <h4 className="text-sm font-bold text-orange-800">Transfer Ownership</h4>
                 <p className="text-xs text-orange-700 mt-1 leading-relaxed">
-                  You are the only admin. Please appoint a successor before leaving.
+                  You are the group owner. Please transfer ownership to another member before leaving.
                 </p>
               </div>
             </div>
@@ -187,7 +190,7 @@ const LeaveGroupModal: React.FC = () => {
           <Button 
             variant="destructive" 
             className="flex-1 rounded-xl font-bold h-11 shadow-lg shadow-destructive/20 gap-2"
-            disabled={isLoading || (isLastAdmin && !isOnlyMember && !newAdminId)}
+            disabled={isLoading || (isOwner && !isOnlyMember && !newAdminId)}
             onClick={handleLeave}
           >
             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : isOnlyMember ? "Leave & Delete" : "Leave Group"}

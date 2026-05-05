@@ -12,7 +12,7 @@ import {
   Search, Grid, List, ArrowLeft, ArrowRight,
   MessageSquare, FileText, FileSpreadsheet,
   File as GenericFile, Settings, Save, Shield,
-  Radio, VolumeX, CheckCircle2, ChevronDown
+  Radio, VolumeX, CheckCircle2, ChevronDown, UserCircle
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -70,6 +70,8 @@ const RightPanel: React.FC = () => {
   const conversation = state.activeConversation;
   const panel = state.rightPanel;
 
+  const [transferTargetId, setTransferOwnershipTargetId] = useState<string>('');
+
   // Hooks must be top-level
   const messages = useMemo(() => {
     if (!conversation?.id) return [];
@@ -78,28 +80,32 @@ const RightPanel: React.FC = () => {
   
   const mediaItems = useMemo(() => {
     return messages
-      .filter(m => m.type === 'file' && m.fileType === 'image')
-      .map(m => ({
-        id: m.id,
-        url: `https://picsum.photos/seed/${m.id}/800/600`,
-        thumbnail: `https://picsum.photos/seed/${m.id}/400/300`,
-        fileName: m.content,
-        fileSize: m.fileSize,
-        timestamp: m.timestamp,
-        senderId: m.senderId
+      .filter(m => m.type === 'file' || m.files)
+      .flatMap(m => m.files || [])
+      .filter(f => f.type === 'image')
+      .map((f, idx) => ({
+        id: `media_${idx}`,
+        url: f.url,
+        thumbnail: f.url,
+        fileName: f.name,
+        fileSize: f.size,
+        timestamp: new Date().toISOString(), // Mock timestamp
+        senderId: 'unknown'
       }));
   }, [messages]);
 
   const fileItems = useMemo(() => {
     return messages
-      .filter(m => m.type === 'file' && m.fileType !== 'image')
-      .map(m => ({
-        id: m.id,
-        fileName: m.content,
-        fileType: m.fileType,
-        fileSize: m.fileSize,
-        timestamp: m.timestamp,
-        senderId: m.senderId
+      .filter(m => m.type === 'file' || m.files)
+      .flatMap(m => m.files || [])
+      .filter(f => f.type !== 'image')
+      .map((f, idx) => ({
+        id: `file_${idx}`,
+        fileName: f.name,
+        fileType: f.type,
+        fileSize: f.size,
+        timestamp: new Date().toISOString(), // Mock timestamp
+        senderId: 'unknown'
       }));
   }, [messages]);
 
@@ -115,6 +121,7 @@ const RightPanel: React.FC = () => {
   const group = isGroup ? state.groups.find(g => g.id === conversation.id) : null;
   const isAdmin = (uid: string) => group?.admins.includes(uid) || state.currentUser?.role === 'admin';
   const isMeAdmin = state.currentUser ? isAdmin(state.currentUser.id) : false;
+  const isMeOwner = state.currentUser?.id === group?.ownerId;
 
   const handleJumpToMessage = (messageId: string) => {
     const element = document.getElementById(`msg-${messageId}`);
@@ -203,6 +210,56 @@ const RightPanel: React.FC = () => {
     dispatch({ type: 'ADD_TOAST', payload: { message: `👑 ${user?.name} promoted to Admin`, type: 'success' } });
   };
 
+  const handleTransferOwnership = () => {
+    if (!transferTargetId || !group) return;
+    const targetUser = state.users.find(u => u.id === transferTargetId);
+    
+    dispatch({
+      type: 'OPEN_MODAL',
+      payload: {
+        type: 'confirm',
+        data: {
+          title: 'Transfer Group Ownership',
+          body: `Transfer ownership of "${group.name}" to ${targetUser?.name}? You will remain a group admin but will lose ownership privileges.`,
+          confirmLabel: 'Transfer Ownership',
+          confirmStyle: 'danger',
+          onConfirm: async () => {
+            dispatch({
+              type: 'TRANSFER_OWNERSHIP',
+              payload: {
+                groupId: group.id,
+                oldOwnerId: state.currentUser!.id,
+                newOwnerId: transferTargetId,
+                systemMessage: {
+                  id: `sys_own_${Date.now()}`,
+                  senderId: 'system',
+                  content: `Ownership of the group was transferred to ${targetUser?.name}`,
+                  timestamp: new Date().toISOString(),
+                  type: 'text',
+                  reactions: []
+                }
+              }
+            });
+            dispatch({
+              type: 'ADD_NOTIFICATION',
+              payload: {
+                id: `own_${Date.now()}`,
+                type: 'ownership_transferred',
+                recipientId: transferTargetId,
+                title: 'You are now the group owner',
+                body: `${state.currentUser?.name} transferred ownership of ${group.name} to you`,
+                timestamp: new Date().toISOString(),
+                read: false
+              }
+            });
+            dispatch({ type: 'ADD_TOAST', payload: { message: `✅ Ownership transferred to ${targetUser?.name}`, type: 'success' } });
+            setTransferOwnershipTargetId('');
+          }
+        }
+      }
+    });
+  };
+
   const renderTabContent = () => {
     switch (panel.activeTab) {
       case 'members':
@@ -227,12 +284,20 @@ const RightPanel: React.FC = () => {
                     <Avatar name={member.name} src={member.avatar} size="sm" status={member.status} showStatus />
                     <div className="min-w-0">
                       <p className="text-xs font-bold truncate text-foreground">{member.name}</p>
-                      {group?.admins.includes(member.id) && (
-                        <div className="flex items-center gap-1 text-[9px] text-orange-600 font-bold uppercase tracking-tighter">
-                          <Crown className="h-2.5 w-2.5" />
-                          <span>Admin</span>
-                        </div>
-                      )}
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        {group?.ownerId === member.id && (
+                          <div className="flex items-center gap-1 text-[9px] text-orange-600 font-bold uppercase tracking-tighter">
+                            <Crown className="h-2.5 w-2.5" />
+                            <span>Owner</span>
+                          </div>
+                        )}
+                        {group?.admins.includes(member.id) && group.ownerId !== member.id && (
+                          <div className="flex items-center gap-1 text-[9px] text-primary font-bold uppercase tracking-tighter">
+                            <ShieldCheck className="h-2.5 w-2.5" />
+                            <span>Admin</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                   {isMeAdmin && member.id !== state.currentUser?.id && (
@@ -246,7 +311,10 @@ const RightPanel: React.FC = () => {
                             <ShieldCheck className="h-4 w-4 text-secondary" /> Make Group Admin
                           </DropdownMenuItem>
                         ) : (
-                          <DropdownMenuItem onClick={() => dispatch({ type: 'DEMOTE_FROM_ADMIN', payload: { groupId: group!.id, userId: member.id, systemMessage: { id: `dem_${Date.now()}`, senderId: 'system', content: `${member.name} is no longer an admin`, timestamp: new Date().toISOString(), type: 'text', reactions: [] } } })}>
+                          <DropdownMenuItem 
+                            disabled={group?.ownerId === member.id}
+                            onClick={() => dispatch({ type: 'DEMOTE_FROM_ADMIN', payload: { groupId: group!.id, userId: member.id, systemMessage: { id: `dem_${Date.now()}`, senderId: 'system', content: `${member.name} is no longer an admin`, timestamp: new Date().toISOString(), type: 'text', reactions: [] } } })}
+                          >
                             <ShieldAlert className="h-4 w-4 text-muted-foreground" /> Remove Admin Role
                           </DropdownMenuItem>
                         )}
@@ -290,7 +358,7 @@ const RightPanel: React.FC = () => {
                   {group?.muted ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
                   <span>{group?.muted ? 'Unmute Group' : 'Mute Notifications'}</span>
                 </Button>
-                {group?.createdBy !== state.currentUser?.id && (
+                {group?.ownerId !== state.currentUser?.id && (
                   <Button variant="ghost" className="w-full text-destructive hover:bg-destructive/10 gap-2 h-11 rounded-xl" onClick={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'leaveGroup', data: { group } } })}>
                     <LogOut className="h-4 w-4" /> Leave Group
                   </Button>
@@ -402,13 +470,46 @@ const RightPanel: React.FC = () => {
                </div>
             </div>
 
+            {isMeOwner && (
+              <div>
+                <h4 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-4 flex items-center gap-2">
+                  <Crown className="h-3.5 w-3.5" /> Transfer Ownership
+                </h4>
+                <div className="p-4 rounded-xl border border-orange-200 bg-orange-50 space-y-4">
+                  <p className="text-[11px] text-orange-800 leading-relaxed font-medium">
+                    Select a team member to transfer ownership of this group. You will remain an admin but will lose ownership privileges.
+                  </p>
+                  <div className="flex flex-col gap-3">
+                    <Select value={transferTargetId} onValueChange={setTransferOwnershipTargetId}>
+                      <SelectTrigger className="bg-white border-orange-200 h-10 text-xs rounded-xl">
+                        <SelectValue placeholder="Select new owner..." />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl">
+                        {state.users
+                          .filter(u => group?.members.includes(u.id) && u.id !== state.currentUser?.id)
+                          .map(u => (
+                            <SelectItem key={u.id} value={u.id} className="text-xs">
+                              {u.name} ({u.department})
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                    <Button 
+                      onClick={handleTransferOwnership}
+                      disabled={!transferTargetId}
+                      variant="outline" 
+                      className="w-full h-10 rounded-xl border-orange-200 text-orange-700 hover:bg-orange-100 hover:text-orange-800 font-bold text-[11px] uppercase tracking-wider"
+                    >
+                      <ArrowRight className="h-3.5 w-3.5 mr-2" /> Transfer Group Ownership
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="pt-6 border-t">
               <h4 className="text-[10px] font-bold text-destructive uppercase tracking-widest mb-4">Danger Zone</h4>
               <div className="space-y-3">
-                <Button variant="outline" className="w-full justify-between h-11 rounded-xl border-destructive/20 text-destructive hover:bg-destructive/5 font-bold text-xs">
-                  Transfer Ownership
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
                 <Button 
                   variant="outline" 
                   className="w-full justify-between h-11 rounded-xl border-destructive/20 text-destructive hover:bg-destructive/5 font-bold text-xs"
@@ -450,7 +551,7 @@ const RightPanel: React.FC = () => {
                     <div 
                       key={item.id} 
                       className="aspect-square rounded-lg overflow-hidden bg-muted cursor-pointer group relative"
-                      onClick={() => dispatch({ type: 'OPEN_LIGHTBOX', payload: { items: mediaItems, index: idx } })}
+                      onClick={() => dispatch({ type: 'OPEN_GALLERY', payload: { items: mediaItems.map(m => ({ url: m.url, name: m.fileName, type: 'image', size: m.fileSize })), index: idx } })}
                     >
                       <img src={item.thumbnail} alt={item.fileName} className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
                       <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">

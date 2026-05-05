@@ -10,7 +10,7 @@ import { SharedFile, mockFiles } from '@/mock/files';
 export type AppView = 'chat' | 'admin' | 'files' | 'settings';
 export type ConversationType = 'dm' | 'group';
 export type ThemePreference = 'light' | 'dark' | 'system';
-export type ModalType = 'createGroup' | 'createUser' | 'editUser' | 'addMember' | 'confirm' | 'editGroup' | 'userProfile' | 'blockUser' | 'kickMember' | 'leaveGroup' | null;
+export type ModalType = 'createGroup' | 'createUser' | 'editUser' | 'addMember' | 'confirm' | 'editGroup' | 'userProfile' | 'blockUser' | 'kickMember' | 'leaveGroup' | 'transferOwnership' | null;
 
 export interface ActiveConversation {
   type: ConversationType;
@@ -21,7 +21,7 @@ export interface ActiveConversation {
 
 export interface AppNotification {
   id: string;
-  type: 'dm_message' | 'group_message' | 'mention' | 'group_added' | 'kicked' | 'promoted' | 'demoted' | 'broadcast' | 'user_joined';
+  type: 'dm_message' | 'group_message' | 'mention' | 'group_added' | 'kicked' | 'promoted' | 'demoted' | 'broadcast' | 'user_joined' | 'ownership_transferred';
   recipientId: string;
   senderId?: string;
   conversationId?: string;
@@ -143,6 +143,7 @@ type AppAction =
   | { type: 'PROMOTE_TO_ADMIN'; payload: { groupId: string; userId: string; systemMessage?: Message } }
   | { type: 'DEMOTE_FROM_ADMIN'; payload: { groupId: string; userId: string; systemMessage?: Message } }
   | { type: 'TRANSFER_ADMIN_AND_LEAVE'; payload: { groupId: string; leavingUserId: string; newAdminId: string; systemMessages: Message[] } }
+  | { type: 'TRANSFER_OWNERSHIP'; payload: { groupId: string; oldOwnerId: string; newOwnerId: string; systemMessage: Message } }
   | { type: 'OPEN_GALLERY'; payload: { items: MessageFile[]; index: number } }
   | { type: 'CLOSE_GALLERY' }
   | { type: 'NAVIGATE_GALLERY'; payload: number }
@@ -242,6 +243,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         groups: state.groups.map(g => g.id === action.payload.groupId ? { 
           ...g, 
+          ownerId: action.payload.newAdminId,
           admins: [...new Set([...g.admins.filter(a => a !== action.payload.leavingUserId), action.payload.newAdminId])],
           members: g.members.filter(m => m !== action.payload.leavingUserId)
         } : g),
@@ -250,6 +252,19 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           [action.payload.groupId]: [...(state.messages[action.payload.groupId] || []), ...action.payload.systemMessages] 
         },
         activeConversation: (state.activeConversation?.id === action.payload.groupId) ? null : state.activeConversation
+      };
+    case 'TRANSFER_OWNERSHIP':
+      return {
+        ...state,
+        groups: state.groups.map(g => g.id === action.payload.groupId ? {
+          ...g,
+          ownerId: action.payload.newOwnerId,
+          admins: [...new Set([...g.admins, action.payload.newOwnerId, action.payload.oldOwnerId])] // Both are admins now
+        } : g),
+        messages: {
+          ...state.messages,
+          [action.payload.groupId]: [...(state.messages[action.payload.groupId] || []), action.payload.systemMessage]
+        }
       };
     case 'UPDATE_GROUP_SETTINGS':
       return {
