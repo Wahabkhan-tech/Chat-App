@@ -9,6 +9,7 @@ import Avatar from '../ui/Avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { format, isToday } from 'date-fns';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const NotificationRow: React.FC<{ notification: any; onClick: () => void }> = ({ notification, onClick }) => {
   const { state } = useAppContext();
