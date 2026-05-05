@@ -6,13 +6,13 @@ import { Message } from '@/mock/messages';
 import { useAppContext } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 import Avatar from '../ui/Avatar';
-import FileCard from '../ui/FileCard';
 import { format } from 'date-fns';
-import { Reply, Forward, SmilePlus, Edit2, Trash2, MoreHorizontal, Check, X, ShieldAlert, Ban, Pin, CheckCheck, Clock, Search, Download } from 'lucide-react';
+import { Reply, Forward, SmilePlus, Edit2, Trash2, MoreHorizontal, Check, X, Ban, Pin, CheckCheck, Clock, Search, Download } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import FileRenderer from './FileRenderer';
 
 interface MessageBubbleProps {
   message: Message;
@@ -84,17 +84,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
     dispatch({ type: 'SET_DELETE_CONFIRM', payload: null });
   };
 
-  const openLightbox = (idx: number) => {
-    const images = message.images || [];
-    dispatch({ 
-      type: 'OPEN_LIGHTBOX', 
-      payload: { 
-        items: images.map(img => ({ id: img.url, url: img.url, fileName: img.name, timestamp: message.timestamp, senderId: message.senderId })), 
-        index: idx 
-      } 
-    });
-  };
-
   if (isDeleted) {
     return (
       <div className={cn('flex gap-3 mb-1', isMe ? 'justify-end' : 'justify-start')}>
@@ -145,56 +134,17 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
       return <p className="text-sm whitespace-pre-wrap leading-relaxed" dangerouslySetInnerHTML={{ __html: content }} />;
     };
 
-    if (message.type === 'image' || (message.images && message.images.length > 0)) {
-      const images = message.images || [];
-      const visibleImages = images.slice(0, 4);
-      const remainingCount = images.length - 4;
-
+    if (message.type === 'file' || message.files) {
       return (
         <div className="space-y-3">
           {renderText()}
-          <div className={cn(
-            "grid gap-2 overflow-hidden rounded-xl",
-            images.length === 1 ? "grid-cols-1 max-w-[320px]" : "grid-cols-2 max-w-[400px]"
-          )}>
-            {visibleImages.map((img, idx) => (
-              <div 
-                key={idx} 
-                className="relative aspect-video bg-muted group/img overflow-hidden cursor-pointer"
-                onClick={() => openLightbox(idx)}
-              >
-                <img src={img.url} alt={img.name} className="w-full h-full object-cover transition-transform group-hover/img:scale-105" />
-                
-                {/* Hover Overlay */}
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <Button variant="secondary" size="sm" className="h-8 w-8 p-0 rounded-full shadow-lg"><Search className="h-4 w-4" /></Button>
-                  <Button variant="secondary" size="sm" className="h-8 w-8 p-0 rounded-full shadow-lg" onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_TOAST', payload: { message: `⬇ Downloading ${img.name}...`, type: 'info' } }); }}><Download className="h-4 w-4" /></Button>
-                </div>
-
-                {idx === 3 && remainingCount > 0 && (
-                  <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-lg font-bold">
-                    +{remainingCount} more
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+          <FileRenderer 
+            files={message.files || []} 
+            messageId={message.id} 
+            senderId={message.senderId} 
+            timestamp={message.timestamp} 
+          />
         </div>
-      );
-    }
-
-    if (message.type === 'file') {
-      return (
-        <FileCard 
-          name={message.content} 
-          type={message.fileType!} 
-          size={message.fileSize!} 
-          previewUrl={message.fileType === 'image' ? `https://picsum.photos/seed/${message.id}/400/300` : undefined}
-          className="border-none bg-transparent p-0 shadow-none"
-          showActionsInBubble
-          messageId={message.id}
-          onView={() => openLightbox(0)}
-        />
       );
     }
 
@@ -214,7 +164,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
           <span className="text-[10px] font-bold text-primary mb-1 uppercase tracking-widest ml-1">{sender?.name}</span>
         )}
 
-        {/* Action Toolbar */}
         {!isEditing && !isConfirmingDelete && (
           <div className={cn(
             "flex items-center gap-1 mb-1 opacity-0 group-hover/msg:opacity-100 transition-all bg-card border rounded-xl p-1 shadow-xl z-10 scale-95 group-hover/msg:scale-100",
@@ -255,7 +204,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
           </div>
         )}
 
-        {/* Delete Confirmation */}
         {isConfirmingDelete && (
           <div className="mb-2 p-3 bg-card border-2 border-destructive/20 rounded-2xl shadow-2xl z-20 animate-in zoom-in-95 duration-200">
             <p className="text-xs font-bold mb-3 px-1">Delete this message? This cannot be undone.</p>
@@ -266,7 +214,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
           </div>
         )}
 
-        {/* Reply Quote */}
         {repliedMessage && !isEditing && (
           <div className={cn(
             "p-2 px-3 mb-1 border-l-4 rounded-lg bg-muted/20 text-[11px] text-muted-foreground italic max-w-[240px] shadow-sm",

@@ -52,11 +52,12 @@ export interface ConversationMeta {
   hasUnreadMention: boolean;
 }
 
-export interface UploadedImage {
+export interface UploadedFile {
   file: File;
   previewUrl: string;
   name: string;
   size: string;
+  type: string;
 }
 
 interface AppState {
@@ -87,7 +88,7 @@ interface AppState {
     deleteConfirmMessageId: string | null;
     searchQuery: string;
     isSearchActive: boolean;
-    uploadedImages: UploadedImage[];
+    uploadedFiles: UploadedFile[];
   };
   rightPanel: {
     open: boolean;
@@ -147,9 +148,9 @@ type AppAction =
   | { type: 'MARK_CONVERSATION_READ'; payload: string }
   | { type: 'MARK_CONVERSATION_UNREAD'; payload: string }
   | { type: 'UNDO_DELETE'; payload: { conversationId: string; messageId: string } }
-  | { type: 'ADD_UPLOADED_IMAGES'; payload: UploadedImage[] }
-  | { type: 'REMOVE_UPLOADED_IMAGE'; payload: number }
-  | { type: 'CLEAR_UPLOADED_IMAGES' };
+  | { type: 'ADD_UPLOADED_FILES'; payload: UploadedFile[] }
+  | { type: 'REMOVE_UPLOADED_FILE'; payload: number }
+  | { type: 'CLEAR_UPLOADED_FILES' };
 
 const initialState: AppState = {
   currentUser: null,
@@ -175,7 +176,7 @@ const initialState: AppState = {
     deleteConfirmMessageId: null, 
     searchQuery: '', 
     isSearchActive: false,
-    uploadedImages: []
+    uploadedFiles: []
   },
   rightPanel: {
     open: false,
@@ -256,15 +257,28 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     case 'SEND_MESSAGE': {
       const { conversationId, message } = action.payload;
       const meta = state.conversationMeta[conversationId] || { muted: false, pinned: false, unreadCount: 0 };
+      
+      const newFiles: SharedFile[] = (message.files || []).map(f => ({
+        id: `f_${Date.now()}_${Math.random()}`,
+        name: f.name,
+        size: f.size,
+        type: f.type,
+        uploadedBy: message.senderId,
+        conversationId: conversationId,
+        timestamp: message.timestamp,
+        previewUrl: f.previewUrl
+      }));
+
       return {
         ...state,
         messages: { ...state.messages, [conversationId]: [...(state.messages[conversationId] || []), message] },
+        sharedFiles: [...state.sharedFiles, ...newFiles],
         conversationMeta: {
           ...state.conversationMeta,
           [conversationId]: { ...meta, unreadCount: 0 }
         },
         replyingTo: null,
-        chatUI: { ...state.chatUI, uploadedImages: [] }
+        chatUI: { ...state.chatUI, uploadedFiles: [] }
       };
     }
     case 'EDIT_MESSAGE':
@@ -305,7 +319,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         activeConversation: action.payload,
         activeView: action.payload ? 'chat' : state.activeView,
         conversationMeta: convId ? { ...state.conversationMeta, [convId]: newMeta! } : state.conversationMeta,
-        chatUI: { ...state.chatUI, isSearchActive: false, searchQuery: '', uploadedImages: [] }
+        chatUI: { ...state.chatUI, isSearchActive: false, searchQuery: '', uploadedFiles: [] }
       };
     }
     case 'PIN_CONVERSATION':
@@ -480,28 +494,28 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => m.id === action.payload.messageId ? { ...m, isDeleted: false, deletedBy: undefined, deletedAt: undefined } : m)
         }
       };
-    case 'ADD_UPLOADED_IMAGES':
+    case 'ADD_UPLOADED_FILES':
       return {
         ...state,
         chatUI: {
           ...state.chatUI,
-          uploadedImages: [...state.chatUI.uploadedImages, ...action.payload].slice(0, 5)
+          uploadedFiles: [...state.chatUI.uploadedFiles, ...action.payload].slice(0, 10)
         }
       };
-    case 'REMOVE_UPLOADED_IMAGE':
+    case 'REMOVE_UPLOADED_FILE':
       return {
         ...state,
         chatUI: {
           ...state.chatUI,
-          uploadedImages: state.chatUI.uploadedImages.filter((_, i) => i !== action.payload)
+          uploadedFiles: state.chatUI.uploadedFiles.filter((_, i) => i !== action.payload)
         }
       };
-    case 'CLEAR_UPLOADED_IMAGES':
+    case 'CLEAR_UPLOADED_FILES':
       return {
         ...state,
         chatUI: {
           ...state.chatUI,
-          uploadedImages: []
+          uploadedFiles: []
         }
       };
     default:
