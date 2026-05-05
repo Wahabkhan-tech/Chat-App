@@ -128,7 +128,7 @@ const initialState: AppState = {
     linksFilter: 'all',
   },
   notifications: [],
-  theme: 'light',
+  theme: 'system',
   replyingTo: null,
   forwardingMessage: null,
   activeModal: null,
