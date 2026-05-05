@@ -8,7 +8,7 @@ import Avatar from '../ui/Avatar';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { AppView } from './AppShell';
+import { AppView } from '@/context/AppContext';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';

@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React from 'react';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import RightPanel from './RightPanel';
@@ -22,16 +22,13 @@ import ForwardMessageModal from '../modals/ForwardMessageModal';
 import FilePreviewModal from '../modals/FilePreviewModal';
 import ToastContainer from '../ui/Toast';
 
-export type AppView = 'chat' | 'admin' | 'files' | 'settings';
-
 const AppShell: React.FC = () => {
   const { state, dispatch } = useAppContext();
-  const [activeView, setActiveView] = useState<AppView>('chat');
 
   if (!state.isAuthenticated) return null;
 
   const renderContent = () => {
-    switch (activeView) {
+    switch (state.activeView) {
       case 'chat':
         return (
           <>
@@ -50,17 +47,12 @@ const AppShell: React.FC = () => {
     }
   };
 
-  const handleAdminTabChange = (view: AppView) => {
-    dispatch({ type: 'CLOSE_MODAL' });
-    setActiveView(view);
-  };
-
   return (
     <div className="flex h-screen w-full bg-background text-foreground overflow-hidden">
       <Sidebar 
-        onViewChange={handleAdminTabChange} 
+        onViewChange={(view) => dispatch({ type: 'SET_ACTIVE_VIEW', payload: view })} 
         onCreateGroup={() => dispatch({ type: 'OPEN_MODAL', payload: { type: 'createGroup' } })}
-        activeView={activeView}
+        activeView={state.activeView}
       />
 
       <div className="flex-1 flex flex-col min-w-0">

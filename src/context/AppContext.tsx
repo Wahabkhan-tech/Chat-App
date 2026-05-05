@@ -7,6 +7,7 @@ import { Group, mockGroups } from '@/mock/groups';
 import { Message, mockMessages } from '@/mock/messages';
 import { SharedFile, mockFiles } from '@/mock/files';
 
+export type AppView = 'chat' | 'admin' | 'files' | 'settings';
 export type ConversationType = 'dm' | 'group';
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ModalType = 'createGroup' | 'createUser' | 'editUser' | 'addMember' | 'confirm' | 'editGroup' | 'filePreview' | 'userProfile' | null;
@@ -48,6 +49,7 @@ export interface RightPanelState {
 interface AppState {
   currentUser: User | null;
   isAuthenticated: boolean;
+  activeView: AppView;
   users: User[];
   groups: Group[];
   messages: Record<string, Message[]>;
@@ -76,6 +78,7 @@ interface AppState {
 type AppAction =
   | { type: 'LOGIN'; payload: User }
   | { type: 'LOGOUT' }
+  | { type: 'SET_ACTIVE_VIEW'; payload: AppView }
   | { type: 'CREATE_USER'; payload: User }
   | { type: 'UPDATE_USER'; payload: User }
   | { type: 'DEACTIVATE_USER'; payload: string }
@@ -122,6 +125,7 @@ type AppAction =
 const initialState: AppState = {
   currentUser: null,
   isAuthenticated: false,
+  activeView: 'chat',
   users: mockUsers.map(u => ({ ...u, isActive: true })),
   groups: mockGroups.map(g => ({ ...g, admins: g.admins || [g.adminId], muted: false })),
   messages: mockMessages,
@@ -162,6 +166,8 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       return { ...state, currentUser: action.payload, isAuthenticated: true };
     case 'LOGOUT':
       return { ...initialState };
+    case 'SET_ACTIVE_VIEW':
+      return { ...state, activeView: action.payload, activeModal: null };
     case 'CREATE_USER':
       return { ...state, users: [...state.users, action.payload] };
     case 'UPDATE_USER': {
@@ -192,6 +198,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       return { 
         ...state, 
         groups: [...state.groups, action.payload],
+        activeView: 'chat',
         activeConversation: {
           type: 'group',
           id: action.payload.id,
@@ -316,6 +323,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     case 'SET_ACTIVE_CONVERSATION':
       return { 
         ...state, 
+        activeView: 'chat',
         activeConversation: action.payload, 
         replyingTo: null,
         chatUI: { editingMessageId: null, deleteConfirmMessageId: null },
