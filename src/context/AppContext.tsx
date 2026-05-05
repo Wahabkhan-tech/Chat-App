@@ -10,7 +10,7 @@ import { SharedFile, mockFiles } from '@/mock/files';
 export type AppView = 'chat' | 'admin' | 'files' | 'settings';
 export type ConversationType = 'dm' | 'group';
 export type ThemePreference = 'light' | 'dark' | 'system';
-export type ModalType = 'createGroup' | 'createUser' | 'editUser' | 'addMember' | 'confirm' | 'editGroup' | 'filePreview' | 'userProfile' | null;
+export type ModalType = 'createGroup' | 'createUser' | 'editUser' | 'addMember' | 'confirm' | 'editGroup' | 'filePreview' | 'userProfile' | 'blockUser' | 'kickMember' | null;
 
 export interface ActiveConversation {
   type: ConversationType;
@@ -21,11 +21,15 @@ export interface ActiveConversation {
 
 export interface AppNotification {
   id: string;
-  message: string;
+  type: 'dm_message' | 'group_message' | 'mention' | 'group_added' | 'kicked' | 'promoted' | 'broadcast';
+  recipientId: string;
+  senderId?: string;
   conversationId?: string;
+  messageId?: string;
+  title: string;
+  body: string;
   timestamp: string;
   read: boolean;
-  type?: 'mention' | 'general';
 }
 
 export interface Toast {
@@ -35,15 +39,15 @@ export interface Toast {
   onUndo?: () => void;
 }
 
-export interface RightPanelState {
-  open: boolean;
-  activeTab: 'members' | 'about' | 'media' | 'files' | 'links';
-  mediaView: 'grid' | 'list';
-  mediaFilter: 'all' | 'images' | 'videos' | 'gifs';
-  filesView: 'list' | 'grid';
-  filesFilter: 'all' | 'pdf' | 'word' | 'excel' | 'powerpoint' | 'images' | 'other';
-  filesSort: 'newest' | 'oldest' | 'largest' | 'smallest' | 'nameAZ' | 'nameZA';
-  linksFilter: 'all' | 'websites' | 'docs' | 'videos';
+export interface ConversationMeta {
+  muted: boolean;
+  muteUntil: string | null;
+  pinned: boolean;
+  pinnedAt: string | null;
+  blocked: boolean;
+  hidden: boolean;
+  unreadCount: number;
+  hasMention: boolean;
 }
 
 interface AppState {
@@ -55,8 +59,8 @@ interface AppState {
   messages: Record<string, Message[]>;
   sharedFiles: SharedFile[];
   activeConversation: ActiveConversation | null;
-  searchQuery: string;
-  rightPanel: RightPanelState;
+  conversationMeta: Record<string, ConversationMeta>;
+  typingUsers: Record<string, string[]>; // convId -> userNames[]
   notifications: AppNotification[];
   theme: ThemePreference;
   replyingTo: Message | null;
@@ -72,6 +76,8 @@ interface AppState {
   chatUI: {
     editingMessageId: string | null;
     deleteConfirmMessageId: string | null;
+    searchQuery: string;
+    isSearchActive: boolean;
   }
 }
 
@@ -79,69 +85,50 @@ type AppAction =
   | { type: 'LOGIN'; payload: User }
   | { type: 'LOGOUT' }
   | { type: 'SET_ACTIVE_VIEW'; payload: AppView }
-  | { type: 'CREATE_USER'; payload: User }
   | { type: 'UPDATE_USER'; payload: User }
+  | { type: 'CREATE_USER'; payload: User }
   | { type: 'DEACTIVATE_USER'; payload: string }
   | { type: 'REACTIVATE_USER'; payload: string }
   | { type: 'CREATE_GROUP'; payload: Group }
   | { type: 'UPDATE_GROUP'; payload: Group }
+  | { type: 'DELETE_GROUP'; payload: string }
   | { type: 'ADD_GROUP_MEMBERS'; payload: { groupId: string; userIds: string[]; systemMessage: Message } }
   | { type: 'REMOVE_GROUP_MEMBER'; payload: { groupId: string; userId: string; systemMessage: Message } }
-  | { type: 'PROMOTE_TO_ADMIN'; payload: { groupId: string; userId: string } }
-  | { type: 'DEMOTE_FROM_ADMIN'; payload: { groupId: string; userId: string } }
-  | { type: 'DELETE_GROUP'; payload: string }
+  | { type: 'UPDATE_GROUP_SETTINGS'; payload: { groupId: string; settings: any } }
   | { type: 'SEND_MESSAGE'; payload: { conversationId: string; message: Message } }
   | { type: 'EDIT_MESSAGE'; payload: { conversationId: string; messageId: string; newContent: string; editedAt: string } }
   | { type: 'DELETE_MESSAGE'; payload: { conversationId: string; messageId: string; deletedBy: string; deletedAt: string } }
-  | { type: 'UNDO_DELETE'; payload: { conversationId: string; messageId: string } }
   | { type: 'HIDE_DELETED_MESSAGE'; payload: { conversationId: string; messageId: string; userId: string } }
-  | { type: 'SET_EDITING_MESSAGE'; payload: string | null }
-  | { type: 'SET_DELETE_CONFIRM'; payload: string | null }
+  | { type: 'SET_MESSAGE_STATUS'; payload: { conversationId: string; messageId: string; status: Message['status'] } }
   | { type: 'SET_ACTIVE_CONVERSATION'; payload: ActiveConversation | null }
-  | { type: 'SET_SEARCH_QUERY'; payload: string }
-  | { type: 'TOGGLE_RIGHT_PANEL'; payload?: boolean }
-  | { type: 'SET_RIGHT_PANEL_TAB'; payload: RightPanelState['activeTab'] }
-  | { type: 'SET_MEDIA_VIEW'; payload: RightPanelState['mediaView'] }
-  | { type: 'SET_MEDIA_FILTER'; payload: RightPanelState['mediaFilter'] }
-  | { type: 'SET_FILES_VIEW'; payload: RightPanelState['filesView'] }
-  | { type: 'SET_FILES_FILTER'; payload: RightPanelState['filesFilter'] }
-  | { type: 'SET_FILES_SORT'; payload: RightPanelState['filesSort'] }
-  | { type: 'SET_LINKS_FILTER'; payload: RightPanelState['linksFilter'] }
-  | { type: 'OPEN_LIGHTBOX'; payload: { items: any[]; index: number } }
-  | { type: 'CLOSE_LIGHTBOX' }
-  | { type: 'NAVIGATE_LIGHTBOX'; payload: number }
-  | { type: 'MARK_NOTIFICATIONS_READ' }
+  | { type: 'PIN_CONVERSATION'; payload: string }
+  | { type: 'UNPIN_CONVERSATION'; payload: string }
+  | { type: 'MUTE_CONVERSATION'; payload: { id: string; until: string | null } }
+  | { type: 'UNMUTE_CONVERSATION'; payload: string }
+  | { type: 'BLOCK_USER'; payload: string }
+  | { type: 'UNBLOCK_USER'; payload: string }
+  | { type: 'SET_TYPING'; payload: { conversationId: string; userName: string; isTyping: boolean } }
   | { type: 'ADD_NOTIFICATION'; payload: AppNotification }
-  | { type: 'SET_THEME'; payload: ThemePreference }
-  | { type: 'SET_REPLYING_TO'; payload: Message | null }
-  | { type: 'SET_FORWARDING_MESSAGE'; payload: Message | null }
+  | { type: 'MARK_NOTIFICATIONS_READ' }
   | { type: 'OPEN_MODAL'; payload: { type: ModalType; data?: any } }
   | { type: 'CLOSE_MODAL' }
   | { type: 'ADD_TOAST'; payload: Omit<Toast, 'id'> }
   | { type: 'REMOVE_TOAST'; payload: number }
-  | { type: 'ADD_REACTION'; payload: { conversationId: string; messageId: string; emoji: string; userId: string } }
-  | { type: 'TOGGLE_MUTE_GROUP'; payload: string };
+  | { type: 'SET_REPLYING_TO'; payload: Message | null }
+  | { type: 'SET_CHAT_SEARCH'; payload: { active: boolean; query: string } }
+  | { type: 'ADD_REACTION'; payload: { conversationId: string; messageId: string; emoji: string; userId: string } };
 
 const initialState: AppState = {
   currentUser: null,
   isAuthenticated: false,
   activeView: 'chat',
   users: mockUsers.map(u => ({ ...u, isActive: true })),
-  groups: mockGroups.map(g => ({ ...g, admins: g.admins || [g.adminId], muted: false })),
+  groups: mockGroups.map(g => ({ ...g, admins: g.admins || [g.adminId], settings: g.settings || { mode: 'open' } })),
   messages: mockMessages,
   sharedFiles: mockFiles,
   activeConversation: null,
-  searchQuery: '',
-  rightPanel: {
-    open: false,
-    activeTab: 'about',
-    mediaView: 'grid',
-    mediaFilter: 'all',
-    filesView: 'list',
-    filesFilter: 'all',
-    filesSort: 'newest',
-    linksFilter: 'all',
-  },
+  conversationMeta: {},
+  typingUsers: {},
   notifications: [],
   theme: 'system',
   replyingTo: null,
@@ -149,15 +136,8 @@ const initialState: AppState = {
   activeModal: null,
   modalData: null,
   toasts: [],
-  lightbox: {
-    open: false,
-    currentIndex: 0,
-    items: [],
-  },
-  chatUI: {
-    editingMessageId: null,
-    deleteConfirmMessageId: null,
-  }
+  lightbox: { open: false, currentIndex: 0, items: [] },
+  chatUI: { editingMessageId: null, deleteConfirmMessageId: null, searchQuery: '', isSearchActive: false }
 };
 
 const appReducer = (state: AppState, action: AppAction): AppState => {
@@ -168,26 +148,18 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       return { ...initialState };
     case 'SET_ACTIVE_VIEW':
       return { ...state, activeView: action.payload, activeModal: null };
-    case 'CREATE_USER':
-      return { ...state, users: [...state.users, action.payload] };
-    case 'UPDATE_USER': {
-      const updatedUsers = state.users.map(u => u.id === action.payload.id ? action.payload : u);
+    case 'UPDATE_USER':
       return { 
         ...state, 
-        users: updatedUsers,
+        users: state.users.map(u => u.id === action.payload.id ? action.payload : u),
         currentUser: state.currentUser?.id === action.payload.id ? action.payload : state.currentUser
       };
-    }
+    case 'CREATE_USER':
+      return { ...state, users: [...state.users, action.payload] };
     case 'DEACTIVATE_USER':
       return {
         ...state,
-        users: state.users.map(u => u.id === action.payload ? { ...u, status: 'offline', isActive: false } : u),
-        groups: state.groups.map(g => ({
-          ...g,
-          members: g.members.filter(m => m !== action.payload),
-          admins: g.admins.filter(a => a !== action.payload)
-        })),
-        activeConversation: state.activeConversation?.id.includes(action.payload) ? null : state.activeConversation
+        users: state.users.map(u => u.id === action.payload ? { ...u, isActive: false, status: 'offline' } : u)
       };
     case 'REACTIVATE_USER':
       return {
@@ -195,140 +167,146 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         users: state.users.map(u => u.id === action.payload ? { ...u, isActive: true } : u)
       };
     case 'CREATE_GROUP':
+      return { ...state, groups: [...state.groups, action.payload], activeConversation: { type: 'group', id: action.payload.id, name: action.payload.name, avatar: action.payload.avatar } };
+    case 'UPDATE_GROUP':
+      return { ...state, groups: state.groups.map(g => g.id === action.payload.id ? action.payload : g) };
+    case 'DELETE_GROUP':
       return { 
         ...state, 
-        groups: [...state.groups, action.payload],
-        activeView: 'chat',
-        activeConversation: {
-          type: 'group',
-          id: action.payload.id,
-          name: action.payload.name,
-          avatar: action.payload.avatar
-        }
-      };
-    case 'UPDATE_GROUP':
-      return {
-        ...state,
-        groups: state.groups.map(g => g.id === action.payload.id ? action.payload : g),
-        activeConversation: state.activeConversation?.id === action.payload.id 
-          ? { ...state.activeConversation, name: action.payload.name, avatar: action.payload.avatar }
-          : state.activeConversation
-      };
-    case 'ADD_GROUP_MEMBERS': {
-      const { groupId, userIds, systemMessage } = action.payload;
-      return {
-        ...state,
-        groups: state.groups.map(g => g.id === groupId ? { ...g, members: [...new Set([...g.members, ...userIds])] } : g),
-        messages: {
-          ...state.messages,
-          [groupId]: [...(state.messages[groupId] || []), systemMessage]
-        }
-      };
-    }
-    case 'REMOVE_GROUP_MEMBER': {
-      const { groupId, userId, systemMessage } = action.payload;
-      const isMe = state.currentUser?.id === userId;
-      return {
-        ...state,
-        groups: state.groups.map(g => g.id === groupId ? { 
-          ...g, 
-          members: g.members.filter(m => m !== userId),
-          admins: g.admins.filter(a => a !== userId)
-        } : g),
-        messages: {
-          ...state.messages,
-          [groupId]: [...(state.messages[groupId] || []), systemMessage]
-        },
-        activeConversation: (isMe && state.activeConversation?.id === groupId) ? null : state.activeConversation
-      };
-    }
-    case 'PROMOTE_TO_ADMIN':
-      return {
-        ...state,
-        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, admins: [...new Set([...g.admins, action.payload.userId])] } : g)
-      };
-    case 'DEMOTE_FROM_ADMIN':
-      return {
-        ...state,
-        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, admins: g.admins.filter(a => a !== action.payload.userId) } : g)
-      };
-    case 'DELETE_GROUP':
-      return {
-        ...state,
         groups: state.groups.filter(g => g.id !== action.payload),
         activeConversation: state.activeConversation?.id === action.payload ? null : state.activeConversation
       };
+    case 'ADD_GROUP_MEMBERS':
+      return {
+        ...state,
+        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, members: [...new Set([...g.members, ...action.payload.userIds])] } : g),
+        messages: { ...state.messages, [action.payload.groupId]: [...(state.messages[action.payload.groupId] || []), action.payload.systemMessage] }
+      };
+    case 'REMOVE_GROUP_MEMBER':
+      return {
+        ...state,
+        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, members: g.members.filter(m => m !== action.payload.userId), admins: g.admins.filter(a => a !== action.payload.userId) } : g),
+        messages: { ...state.messages, [action.payload.groupId]: [...(state.messages[action.payload.groupId] || []), action.payload.systemMessage] },
+        activeConversation: (state.activeConversation?.id === action.payload.groupId && state.currentUser?.id === action.payload.userId) ? null : state.activeConversation
+      };
+    case 'UPDATE_GROUP_SETTINGS':
+      return {
+        ...state,
+        groups: state.groups.map(g => g.id === action.payload.groupId ? { ...g, settings: { ...g.settings, ...action.payload.settings } } : g)
+      };
     case 'SEND_MESSAGE': {
       const { conversationId, message } = action.payload;
-      const currentMessages = state.messages[conversationId] || [];
+      const meta = state.conversationMeta[conversationId] || { muted: false, pinned: false, unreadCount: 0 };
       return {
         ...state,
-        messages: {
-          ...state.messages,
-          [conversationId]: [...currentMessages, message],
+        messages: { ...state.messages, [conversationId]: [...(state.messages[conversationId] || []), message] },
+        conversationMeta: {
+          ...state.conversationMeta,
+          [conversationId]: { ...meta, unreadCount: 0 } // Mark as read for sender
         },
-        replyingTo: null,
+        replyingTo: null
       };
     }
-    case 'EDIT_MESSAGE': {
-      const { conversationId, messageId, newContent, editedAt } = action.payload;
-      const conversationMessages = state.messages[conversationId] || [];
+    case 'EDIT_MESSAGE':
       return {
         ...state,
         messages: {
           ...state.messages,
-          [conversationId]: conversationMessages.map(m => m.id === messageId ? { ...m, content: newContent, editedAt } : m)
+          [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => m.id === action.payload.messageId ? { ...m, content: action.payload.newContent, editedAt: action.payload.editedAt } : m)
         },
         chatUI: { ...state.chatUI, editingMessageId: null }
       };
-    }
-    case 'DELETE_MESSAGE': {
-      const { conversationId, messageId, deletedBy, deletedAt } = action.payload;
-      const conversationMessages = state.messages[conversationId] || [];
+    case 'DELETE_MESSAGE':
       return {
         ...state,
         messages: {
           ...state.messages,
-          [conversationId]: conversationMessages.map(m => m.id === messageId ? { ...m, isDeleted: true, deletedBy, deletedAt } : m)
-        },
-        chatUI: { ...state.chatUI, deleteConfirmMessageId: null }
-      };
-    }
-    case 'UNDO_DELETE': {
-      const { conversationId, messageId } = action.payload;
-      const conversationMessages = state.messages[conversationId] || [];
-      return {
-        ...state,
-        messages: {
-          ...state.messages,
-          [conversationId]: conversationMessages.map(m => m.id === messageId ? { ...m, isDeleted: false, deletedAt: undefined, deletedBy: undefined } : m)
+          [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => m.id === action.payload.messageId ? { ...m, isDeleted: true, deletedBy: action.payload.deletedBy, deletedAt: action.payload.deletedAt } : m)
         }
       };
-    }
-    case 'HIDE_DELETED_MESSAGE': {
-      const { conversationId, messageId, userId } = action.payload;
-      const conversationMessages = state.messages[conversationId] || [];
+    case 'SET_MESSAGE_STATUS':
       return {
         ...state,
         messages: {
           ...state.messages,
-          [conversationId]: conversationMessages.map(m => m.id === messageId ? { ...m, hiddenFor: [...(m.hiddenFor || []), userId] } : m)
+          [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => m.id === action.payload.messageId ? { ...m, status: action.payload.status } : m)
         }
       };
-    }
-    case 'SET_EDITING_MESSAGE':
-      return { ...state, chatUI: { ...state.chatUI, editingMessageId: action.payload, deleteConfirmMessageId: null } };
-    case 'SET_DELETE_CONFIRM':
-      return { ...state, chatUI: { ...state.chatUI, deleteConfirmMessageId: action.payload, editingMessageId: null } };
-    case 'SET_ACTIVE_CONVERSATION':
-      return { 
-        ...state, 
-        activeView: 'chat',
-        activeConversation: action.payload, 
-        replyingTo: null,
-        chatUI: { editingMessageId: null, deleteConfirmMessageId: null },
-        rightPanel: { ...state.rightPanel, activeTab: action.payload?.type === 'group' ? 'members' : 'about' }
+    case 'SET_ACTIVE_CONVERSATION': {
+      const convId = action.payload?.id;
+      const newMeta = convId ? { 
+        ...(state.conversationMeta[convId] || { muted: false, pinned: false, unreadCount: 0 }),
+        unreadCount: 0,
+        hasMention: false
+      } : null;
+      
+      return {
+        ...state,
+        activeConversation: action.payload,
+        activeView: action.payload ? 'chat' : state.activeView,
+        conversationMeta: convId ? { ...state.conversationMeta, [convId]: newMeta! } : state.conversationMeta,
+        chatUI: { ...state.chatUI, isSearchActive: false, searchQuery: '' }
       };
+    }
+    case 'PIN_CONVERSATION':
+      return {
+        ...state,
+        conversationMeta: {
+          ...state.conversationMeta,
+          [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, unreadCount: 0 }), pinned: true, pinnedAt: new Date().toISOString() }
+        }
+      };
+    case 'UNPIN_CONVERSATION':
+      return {
+        ...state,
+        conversationMeta: {
+          ...state.conversationMeta,
+          [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, unreadCount: 0 }), pinned: false, pinnedAt: null }
+        }
+      };
+    case 'MUTE_CONVERSATION':
+      return {
+        ...state,
+        conversationMeta: {
+          ...state.conversationMeta,
+          [action.payload.id]: { ...(state.conversationMeta[action.payload.id] || { pinned: false, unreadCount: 0 }), muted: true, muteUntil: action.payload.until }
+        }
+      };
+    case 'UNMUTE_CONVERSATION':
+      return {
+        ...state,
+        conversationMeta: {
+          ...state.conversationMeta,
+          [action.payload]: { ...(state.conversationMeta[action.payload] || { pinned: false, unreadCount: 0 }), muted: false, muteUntil: null }
+        }
+      };
+    case 'BLOCK_USER':
+      return {
+        ...state,
+        conversationMeta: {
+          ...state.conversationMeta,
+          [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, pinned: false, unreadCount: 0 }), blocked: true }
+        }
+      };
+    case 'UNBLOCK_USER':
+      return {
+        ...state,
+        conversationMeta: {
+          ...state.conversationMeta,
+          [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, pinned: false, unreadCount: 0 }), blocked: false }
+        }
+      };
+    case 'SET_TYPING': {
+      const current = state.typingUsers[action.payload.conversationId] || [];
+      const updated = action.payload.isTyping 
+        ? [...new Set([...current, action.payload.userName])]
+        : current.filter(u => u !== action.payload.userName);
+      return { ...state, typingUsers: { ...state.typingUsers, [action.payload.conversationId]: updated } };
+    }
+    case 'ADD_NOTIFICATION':
+      return { ...state, notifications: [action.payload, ...state.notifications].slice(0, 100) };
+    case 'MARK_NOTIFICATIONS_READ':
+      return { ...state, notifications: state.notifications.map(n => n.recipientId === state.currentUser?.id ? { ...n, read: true } : n) };
     case 'OPEN_MODAL':
       return { ...state, activeModal: action.payload.type, modalData: action.payload.data };
     case 'CLOSE_MODAL':
@@ -337,69 +315,26 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       return { ...state, toasts: [...state.toasts, { ...action.payload, id: Date.now() }] };
     case 'REMOVE_TOAST':
       return { ...state, toasts: state.toasts.filter(t => t.id !== action.payload) };
-    case 'SET_SEARCH_QUERY':
-      return { ...state, searchQuery: action.payload };
-    case 'TOGGLE_RIGHT_PANEL':
-      return { ...state, rightPanel: { ...state.rightPanel, open: action.payload ?? !state.rightPanel.open } };
-    case 'SET_RIGHT_PANEL_TAB':
-      return { ...state, rightPanel: { ...state.rightPanel, activeTab: action.payload } };
-    case 'SET_MEDIA_VIEW':
-      return { ...state, rightPanel: { ...state.rightPanel, mediaView: action.payload } };
-    case 'SET_MEDIA_FILTER':
-      return { ...state, rightPanel: { ...state.rightPanel, mediaFilter: action.payload } };
-    case 'SET_FILES_VIEW':
-      return { ...state, rightPanel: { ...state.rightPanel, filesView: action.payload } };
-    case 'SET_FILES_FILTER':
-      return { ...state, rightPanel: { ...state.rightPanel, filesFilter: action.payload } };
-    case 'SET_FILES_SORT':
-      return { ...state, rightPanel: { ...state.rightPanel, filesSort: action.payload } };
-    case 'SET_LINKS_FILTER':
-      return { ...state, rightPanel: { ...state.rightPanel, linksFilter: action.payload } };
-    case 'OPEN_LIGHTBOX':
-      return { ...state, lightbox: { open: true, items: action.payload.items, currentIndex: action.payload.index } };
-    case 'CLOSE_LIGHTBOX':
-      return { ...state, lightbox: { ...state.lightbox, open: false } };
-    case 'NAVIGATE_LIGHTBOX': {
-      const newIndex = (state.lightbox.currentIndex + action.payload + state.lightbox.items.length) % state.lightbox.items.length;
-      return { ...state, lightbox: { ...state.lightbox, currentIndex: newIndex } };
-    }
-    case 'MARK_NOTIFICATIONS_READ':
-      return { ...state, notifications: state.notifications.map((n) => ({ ...n, read: true })) };
-    case 'ADD_NOTIFICATION':
-      return { ...state, notifications: [action.payload, ...state.notifications].slice(0, 50) };
-    case 'SET_THEME':
-      return { ...state, theme: action.payload };
     case 'SET_REPLYING_TO':
       return { ...state, replyingTo: action.payload };
-    case 'SET_FORWARDING_MESSAGE':
-      return { ...state, forwardingMessage: action.payload };
-    case 'TOGGLE_MUTE_GROUP':
-      return {
-        ...state,
-        groups: state.groups.map(g => g.id === action.payload ? { ...g, muted: !g.muted } : g)
-      };
+    case 'SET_CHAT_SEARCH':
+      return { ...state, chatUI: { ...state.chatUI, isSearchActive: action.payload.active, searchQuery: action.payload.query } };
     case 'ADD_REACTION': {
       const { conversationId, messageId, emoji, userId } = action.payload;
-      const conversationMessages = state.messages[conversationId] || [];
-      const updatedMessages = conversationMessages.map((msg) => {
-        if (msg.id === messageId) {
-          const reactionIndex = msg.reactions.findIndex((r) => r.emoji === emoji);
-          let newReactions = [...msg.reactions];
-          if (reactionIndex > -1) {
-            const reaction = newReactions[reactionIndex];
-            if (reaction.users.includes(userId)) {
-              const updatedUsers = reaction.users.filter((u) => u !== userId);
-              if (updatedUsers.length === 0) newReactions = newReactions.filter((r) => r.emoji !== emoji);
-              else newReactions[reactionIndex] = { ...reaction, users: updatedUsers };
-            } else {
-              newReactions[reactionIndex] = { ...reaction, users: [...reaction.users, userId] };
-            }
+      const updatedMessages = (state.messages[conversationId] || []).map(m => {
+        if (m.id === messageId) {
+          const reactions = [...m.reactions];
+          const rIndex = reactions.findIndex(r => r.emoji === emoji);
+          if (rIndex > -1) {
+            const r = reactions[rIndex];
+            r.users = r.users.includes(userId) ? r.users.filter(u => u !== userId) : [...r.users, userId];
+            if (r.users.length === 0) reactions.splice(rIndex, 1);
           } else {
-            newReactions.push({ emoji, users: [userId] });
+            reactions.push({ emoji, users: [userId] });
           }
-          return { ...msg, reactions: newReactions };
+          return { ...m, reactions };
         }
-        return msg;
+        return m;
       });
       return { ...state, messages: { ...state.messages, [conversationId]: updatedMessages } };
     }
@@ -408,10 +343,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
   }
 };
 
-const AppContext = createContext<{
-  state: AppState;
-  dispatch: React.Dispatch<AppAction>;
-} | undefined>(undefined);
+const AppContext = createContext<{ state: AppState; dispatch: React.Dispatch<AppAction> } | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(appReducer, initialState);
