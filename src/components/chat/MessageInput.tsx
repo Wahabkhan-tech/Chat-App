@@ -9,6 +9,9 @@ import { cn } from '@/lib/utils';
 import { Message, MessageFile } from '@/mock/messages';
 import Avatar from '../ui/Avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+
+const COMMON_EMOJIS = ['😀', '😂', '😊', '😍', '👍', '🙌', '🔥', '✨', '🚀', '💡', '✅', '❌', '👋', '🎉', '🙏', '💯'];
 
 const MessageInput: React.FC = () => {
   const { state, dispatch } = useAppContext();
@@ -70,7 +73,6 @@ const MessageInput: React.FC = () => {
       else if (['pdf','docx','xlsx','pptx','txt'].includes(ext)) category = 'document';
       else if (['zip','rar','7z'].includes(ext)) category = 'archive';
 
-      // For mock purposes, we create a local URL. In real apps, this would be a Firebase Storage URL.
       return {
         file,
         previewUrl: URL.createObjectURL(file),
@@ -97,7 +99,6 @@ const MessageInput: React.FC = () => {
 
     const msgId = `m${Date.now()}`;
     
-    // Determine the primary type of the message
     let msgType: 'text' | 'image' | 'video' | 'file' = 'text';
     if (uploadedFiles.length > 0) {
       const firstFileType = uploadedFiles[0].type;
@@ -127,7 +128,6 @@ const MessageInput: React.FC = () => {
 
     dispatch({ type: 'SEND_MESSAGE', payload: { conversationId: activeConversation.id, message: newMessage } });
 
-    // Mock status flow
     setTimeout(() => dispatch({ type: 'SET_MESSAGE_STATUS', payload: { conversationId: activeConversation.id, messageId: msgId, status: 'delivered' } }), 1000);
     setTimeout(() => dispatch({ type: 'SET_MESSAGE_STATUS', payload: { conversationId: activeConversation.id, messageId: msgId, status: 'seen' } }), 2500);
 
@@ -155,6 +155,25 @@ const MessageInput: React.FC = () => {
           setHighlightedIndex(0);
         } else setShowMentions(false);
       } else setShowMentions(false);
+    }
+  };
+
+  const handleEmojiSelect = (emoji: string) => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const text = inputText;
+      const newText = text.substring(0, start) + emoji + text.substring(end);
+      setInputText(newText);
+      
+      // Set focus back and move cursor
+      setTimeout(() => {
+        textarea.focus();
+        textarea.setSelectionRange(start + emoji.length, start + emoji.length);
+      }, 0);
+    } else {
+      setInputText(prev => prev + emoji);
     }
   };
 
@@ -319,7 +338,29 @@ const MessageInput: React.FC = () => {
           <div className="px-4 pb-3 flex items-center justify-between">
             <div className="flex items-center gap-1">
               <button type="button" disabled={isEditing} className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all" onClick={() => fileInputRef.current?.click()}><Paperclip className="h-4 w-4" /></button>
-              <button type="button" disabled={isEditing} className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all"><Smile className="h-4 w-4" /></button>
+              
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button type="button" disabled={isEditing} className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all">
+                    <Smile className="h-4 w-4" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent side="top" align="start" className="w-[280px] p-2 bg-card border border-border shadow-2xl rounded-2xl z-[var(--z-popover)]">
+                  <div className="grid grid-cols-6 gap-1">
+                    {COMMON_EMOJIS.map(emoji => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => handleEmojiSelect(emoji)}
+                        className="h-9 w-9 flex items-center justify-center text-xl rounded-lg hover:bg-muted transition-colors"
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+
               <input type="file" multiple ref={fileInputRef} className="hidden" onChange={(e) => {
                 if (e.target.files) processFiles(e.target.files);
               }} />
