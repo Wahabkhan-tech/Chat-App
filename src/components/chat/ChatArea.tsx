@@ -1,8 +1,9 @@
+
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { Search, Info, Paperclip, Send, Smile, X, File as FileIcon, Sparkles, Loader2, CornerDownRight } from 'lucide-react';
+import { Search, Info, Paperclip, Send, Smile, X, File as FileIcon, Sparkles, Loader2, CornerDownRight, AtSign } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import MessageBubble from './MessageBubble';
 import { Message, FileType } from '@/mock/messages';
@@ -12,11 +13,10 @@ import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { summarizeChat, SummarizeChatOutput } from '@/ai/flows/summarize-chat-flow';
 import { Input } from '@/components/ui/input';
+import MessageInput from './MessageInput';
 
 const ChatArea: React.FC = () => {
   const { state, dispatch } = useAppContext();
-  const [inputText, setInputText] = useState('');
-  const [attachedFile, setAttachedFile] = useState<{ name: string; size: string; type: FileType } | null>(null);
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [summary, setSummary] = useState<SummarizeChatOutput | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -24,7 +24,6 @@ const ChatArea: React.FC = () => {
   const [isSearchVisible, setIsSearchVisible] = useState(false);
   
   const scrollRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeConversationId = state.activeConversation?.id;
   const rawMessages = activeConversationId ? state.messages[activeConversationId] || [] : [];
@@ -39,54 +38,6 @@ const ChatArea: React.FC = () => {
     }
   }, [activeMessages.length, activeConversationId]);
 
-  const handleSendMessage = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if ((!inputText.trim() && !attachedFile) || !activeConversationId) return;
-
-    const newMessage: Message = {
-      id: `m${Date.now()}`,
-      senderId: state.currentUser?.id || 'u1',
-      content: attachedFile ? attachedFile.name : inputText,
-      timestamp: new Date().toISOString(),
-      type: attachedFile ? 'file' : 'text',
-      fileType: attachedFile ? attachedFile.type : undefined,
-      fileSize: attachedFile ? attachedFile.size : undefined,
-      reactions: [],
-      replyTo: state.replyingTo?.id,
-    };
-
-    dispatch({
-      type: 'SEND_MESSAGE',
-      payload: { conversationId: activeConversationId, message: newMessage },
-    });
-
-    setInputText('');
-    setAttachedFile(null);
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      processFile(file);
-    }
-  };
-
-  const processFile = (file: File) => {
-    const extension = file.name.split('.').pop()?.toLowerCase();
-    let type: FileType = 'pdf';
-    
-    if (['jpg', 'jpeg', 'png', 'gif'].includes(extension || '')) type = 'image';
-    else if (['xlsx', 'xls', 'csv'].includes(extension || '')) type = 'xlsx';
-    else if (['pptx', 'ppt'].includes(extension || '')) type = 'pptx';
-    else if (['docx', 'doc'].includes(extension || '')) type = 'docx';
-
-    setAttachedFile({
-      name: file.name,
-      size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-      type
-    });
-  };
-
   const onDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -99,10 +50,6 @@ const ChatArea: React.FC = () => {
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      processFile(file);
-    }
   };
 
   const handleAIBySummarize = async () => {
@@ -310,87 +257,7 @@ const ChatArea: React.FC = () => {
         ))}
       </div>
 
-      {/* Message Input Container */}
-      <div className="p-6 pt-0">
-        <div className="bg-card border border-border rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-primary/20 transition-all shadow-sm">
-          
-          {/* Replying Banner */}
-          {state.replyingTo && (
-            <div className="p-3 bg-muted/40 border-b border-border flex items-center justify-between animate-in slide-in-from-bottom-1">
-              <div className="flex items-center gap-3 min-w-0">
-                <CornerDownRight className="h-4 w-4 text-primary" />
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold text-primary uppercase">Replying to {state.users.find(u => u.id === state.replyingTo?.senderId)?.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{state.replyingTo.content}</p>
-                </div>
-              </div>
-              <button onClick={() => dispatch({ type: 'SET_REPLYING_TO', payload: null })} className="p-1 hover:bg-muted rounded-full">
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
-
-          {attachedFile && (
-            <div className="p-3 bg-muted/30 border-b border-border flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileIcon className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium text-foreground">{attachedFile.name}</span>
-                <span className="text-[10px] text-muted-foreground">({attachedFile.size})</span>
-              </div>
-              <button onClick={() => setAttachedFile(null)} className="text-muted-foreground hover:text-red-500">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-          
-          <form onSubmit={handleSendMessage} className="flex flex-col">
-            <textarea
-              placeholder={`Message ${state.activeConversation.name}...`}
-              className="w-full p-4 bg-transparent outline-none resize-none min-h-[50px] max-h-[150px] text-sm text-foreground"
-              rows={1}
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSendMessage();
-                }
-              }}
-            />
-            <div className="px-4 pb-3 flex items-center justify-between">
-              <div className="flex items-center gap-1">
-                <input 
-                  type="file" 
-                  ref={fileInputRef} 
-                  className="hidden" 
-                  onChange={handleFileChange}
-                />
-                <button 
-                  type="button" 
-                  className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Paperclip className="h-4 w-4" />
-                </button>
-                <button type="button" className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all">
-                  <Smile className="h-4 w-4" />
-                </button>
-              </div>
-              <button 
-                type="submit" 
-                disabled={!inputText.trim() && !attachedFile}
-                className={cn(
-                  'p-2 rounded-xl transition-all flex items-center gap-2 px-4 shadow-md',
-                  inputText.trim() || attachedFile ? 'bg-primary text-white hover:bg-primary/90' : 'bg-muted text-muted-foreground cursor-not-allowed'
-                )}
-              >
-                <span className="text-xs font-bold uppercase tracking-wider">Send</span>
-                <Send className="h-4 w-4" />
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
+      <MessageInput />
     </div>
   );
 };

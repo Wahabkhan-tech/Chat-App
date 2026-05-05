@@ -24,12 +24,14 @@ export interface AppNotification {
   conversationId?: string;
   timestamp: string;
   read: boolean;
+  type?: 'mention' | 'general';
 }
 
 export interface Toast {
   id: number;
   message: string;
   type: 'success' | 'error' | 'info';
+  onUndo?: () => void;
 }
 
 export interface RightPanelState {
@@ -65,6 +67,10 @@ interface AppState {
     currentIndex: number;
     items: any[];
   };
+  chatUI: {
+    editingMessageId: string | null;
+    deleteConfirmMessageId: string | null;
+  }
 }
 
 type AppAction =
@@ -82,7 +88,12 @@ type AppAction =
   | { type: 'DEMOTE_FROM_ADMIN'; payload: { groupId: string; userId: string } }
   | { type: 'DELETE_GROUP'; payload: string }
   | { type: 'SEND_MESSAGE'; payload: { conversationId: string; message: Message } }
-  | { type: 'DELETE_MESSAGE'; payload: { conversationId: string; messageId: string } }
+  | { type: 'EDIT_MESSAGE'; payload: { conversationId: string; messageId: string; newContent: string; editedAt: string } }
+  | { type: 'DELETE_MESSAGE'; payload: { conversationId: string; messageId: string; deletedBy: string; deletedAt: string } }
+  | { type: 'UNDO_DELETE'; payload: { conversationId: string; messageId: string } }
+  | { type: 'HIDE_DELETED_MESSAGE'; payload: { conversationId: string; messageId: string; userId: string } }
+  | { type: 'SET_EDITING_MESSAGE'; payload: string | null }
+  | { type: 'SET_DELETE_CONFIRM'; payload: string | null }
   | { type: 'SET_ACTIVE_CONVERSATION'; payload: ActiveConversation | null }
   | { type: 'SET_SEARCH_QUERY'; payload: string }
   | { type: 'TOGGLE_RIGHT_PANEL'; payload?: boolean }
@@ -139,6 +150,10 @@ const initialState: AppState = {
     currentIndex: 0,
     items: [],
   },
+  chatUI: {
+    editingMessageId: null,
+    deleteConfirmMessageId: null,
+  }
 };
 
 const appReducer = (state: AppState, action: AppAction): AppState => {
@@ -248,21 +263,62 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         replyingTo: null,
       };
     }
-    case 'DELETE_MESSAGE': {
-      const { conversationId, messageId } = action.payload;
+    case 'EDIT_MESSAGE': {
+      const { conversationId, messageId, newContent, editedAt } = action.payload;
+      const conversationMessages = state.messages[conversationId] || [];
       return {
         ...state,
         messages: {
           ...state.messages,
-          [conversationId]: (state.messages[conversationId] || []).filter(m => m.id !== messageId)
+          [conversationId]: conversationMessages.map(m => m.id === messageId ? { ...m, content: newContent, editedAt } : m)
+        },
+        chatUI: { ...state.chatUI, editingMessageId: null }
+      };
+    }
+    case 'DELETE_MESSAGE': {
+      const { conversationId, messageId, deletedBy, deletedAt } = action.payload;
+      const conversationMessages = state.messages[conversationId] || [];
+      return {
+        ...state,
+        messages: {
+          ...state.messages,
+          [conversationId]: conversationMessages.map(m => m.id === messageId ? { ...m, isDeleted: true, deletedBy, deletedAt } : m)
+        },
+        chatUI: { ...state.chatUI, deleteConfirmMessageId: null }
+      };
+    }
+    case 'UNDO_DELETE': {
+      const { conversationId, messageId } = action.payload;
+      const conversationMessages = state.messages[conversationId] || [];
+      return {
+        ...state,
+        messages: {
+          ...state.messages,
+          [conversationId]: conversationMessages.map(m => m.id === messageId ? { ...m, isDeleted: false, deletedAt: undefined, deletedBy: undefined } : m)
         }
       };
     }
+    case 'HIDE_DELETED_MESSAGE': {
+      const { conversationId, messageId, userId } = action.payload;
+      const conversationMessages = state.messages[conversationId] || [];
+      return {
+        ...state,
+        messages: {
+          ...state.messages,
+          [conversationId]: conversationMessages.map(m => m.id === messageId ? { ...m, hiddenFor: [...(m.hiddenFor || []), userId] } : m)
+        }
+      };
+    }
+    case 'SET_EDITING_MESSAGE':
+      return { ...state, chatUI: { ...state.chatUI, editingMessageId: action.payload, deleteConfirmMessageId: null } };
+    case 'SET_DELETE_CONFIRM':
+      return { ...state, chatUI: { ...state.chatUI, deleteConfirmMessageId: action.payload, editingMessageId: null } };
     case 'SET_ACTIVE_CONVERSATION':
       return { 
         ...state, 
         activeConversation: action.payload, 
         replyingTo: null,
+        chatUI: { editingMessageId: null, deleteConfirmMessageId: null },
         rightPanel: { ...state.rightPanel, activeTab: action.payload?.type === 'group' ? 'members' : 'about' }
       };
     case 'OPEN_MODAL':

@@ -1,4 +1,4 @@
-export type MessageType = 'text' | 'file';
+export type MessageType = 'text' | 'file' | 'system';
 export type FileType = 'pdf' | 'pptx' | 'xlsx' | 'docx' | 'image';
 
 export interface Reaction {
@@ -15,7 +15,13 @@ export interface Message {
   fileType?: FileType;
   fileSize?: string;
   reactions: Reaction[];
-  replyTo?: string; // ID of the message being replied to
+  replyTo?: string; 
+  editedAt?: string;
+  isDeleted?: boolean;
+  deletedAt?: string;
+  deletedBy?: string;
+  hiddenFor?: string[];
+  mentions?: string[];
 }
 
 export const mockMessages: Record<string, Message[]> = {

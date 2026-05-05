@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -39,6 +40,10 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
   const handleSelectConversation = (conv: ActiveConversation) => {
     dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: conv });
     onViewChange('chat');
+  };
+
+  const getMentionCount = (groupId: string) => {
+    return state.notifications.filter(n => n.type === 'mention' && n.conversationId === groupId && !n.read).length;
   };
 
   return (
@@ -160,31 +165,39 @@ const Sidebar: React.FC<SidebarProps> = ({ onViewChange, onCreateGroup, activeVi
           )
         ) : (
           <>
-            {filteredGroups.map(group => (
-              <button
-                key={group.id}
-                onClick={() => handleSelectConversation({
-                  type: 'group',
-                  id: group.id,
-                  name: group.name,
-                  avatar: group.avatar
-                })}
-                className={cn(
-                  'w-full flex items-center gap-3 p-2.5 rounded-xl transition-all group border border-transparent',
-                  state.activeConversation?.id === group.id 
-                    ? 'bg-primary/5 text-primary border-primary/10' 
-                    : 'hover:bg-muted text-muted-foreground'
-                )}
-              >
-                <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center shrink-0 shadow-sm overflow-hidden group-hover:scale-105 transition-transform">
-                  <span className="text-white font-bold">{group.name[0]}</span>
-                </div>
-                <div className="flex-1 text-left min-w-0">
-                  <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{group.name}</p>
-                  <p className="text-[10px] text-muted-foreground truncate font-bold uppercase tracking-widest">{group.members.length} members</p>
-                </div>
-              </button>
-            ))}
+            {filteredGroups.map(group => {
+              const mCount = getMentionCount(group.id);
+              return (
+                <button
+                  key={group.id}
+                  onClick={() => handleSelectConversation({
+                    type: 'group',
+                    id: group.id,
+                    name: group.name,
+                    avatar: group.avatar
+                  })}
+                  className={cn(
+                    'w-full flex items-center gap-3 p-2.5 rounded-xl transition-all group border border-transparent relative',
+                    state.activeConversation?.id === group.id 
+                      ? 'bg-primary/5 text-primary border-primary/10' 
+                      : 'hover:bg-muted text-muted-foreground'
+                  )}
+                >
+                  <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center shrink-0 shadow-sm overflow-hidden group-hover:scale-105 transition-transform">
+                    <span className="text-white font-bold">{group.name[0]}</span>
+                  </div>
+                  <div className="flex-1 text-left min-w-0">
+                    <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{group.name}</p>
+                    <p className="text-[10px] text-muted-foreground truncate font-bold uppercase tracking-widest">{group.members.length} members</p>
+                  </div>
+                  {mCount > 0 && (
+                    <Badge className="absolute right-3 top-1/2 -translate-y-1/2 bg-secondary text-white h-5 px-1.5 font-bold animate-pulse">
+                      @{mCount}
+                    </Badge>
+                  )}
+                </button>
+              );
+            })}
             <Button 
               variant="outline" 
               className="w-full mt-3 border-dashed border-primary/40 text-primary hover:bg-primary/5 h-11 gap-2 font-bold rounded-xl"
