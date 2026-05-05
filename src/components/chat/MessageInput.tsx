@@ -6,7 +6,7 @@ import { useAppContext } from '@/context/AppContext';
 import { Paperclip, Send, Smile, X, CornerDownRight, AtSign, Lock, ShieldAlert, Plus, Search, FileText, File as FileIcon, Play, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Message, FileType, MessageFile } from '@/mock/messages';
+import { Message, MessageFile } from '@/mock/messages';
 import Avatar from '../ui/Avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -24,10 +24,11 @@ const MessageInput: React.FC = () => {
   const activeConversation = state.activeConversation;
   const group = activeConversation?.type === 'group' ? state.groups.find(g => g.id === activeConversation.id) : null;
   const isEditing = !!state.chatUI.editingMessageId;
-  const isAdmin = state.currentUser?.role === 'admin' || (group?.admins.includes(state.currentUser?.id || ''));
   
-  const isReadOnly = group?.settings?.messagePermission === 'admin_only' && !isAdmin;
-  const isAnnouncement = group?.settings?.messagePermission === 'announcement' && !isAdmin;
+  const canManageGroup = (user: any, group: any) =>
+    user.role === 'admin' || group?.admins.includes(user.id);
+
+  const isReadOnly = group?.settings?.messagePermission === 'admin_only' && !canManageGroup(state.currentUser, group);
 
   const uploadedFiles = state.chatUI.uploadedFiles;
 
@@ -69,12 +70,14 @@ const MessageInput: React.FC = () => {
       else if (['pdf','docx','xlsx','pptx','txt'].includes(ext)) category = 'document';
       else if (['zip','rar','7z'].includes(ext)) category = 'archive';
 
+      // For mock purposes, we create a local URL. In real apps, this would be a Firebase Storage URL.
       return {
         file,
         previewUrl: URL.createObjectURL(file),
         name: file.name,
         size: `${(file.size / 1024).toFixed(1)} KB`,
-        type: category
+        type: category,
+        mimeType: file.type
       };
     });
 
@@ -90,16 +93,32 @@ const MessageInput: React.FC = () => {
 
   const handleSendMessage = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if ((!inputText.trim() && uploadedFiles.length === 0) || !activeConversation || isEditing || isReadOnly || isAnnouncement) return;
+    if ((!inputText.trim() && uploadedFiles.length === 0) || !activeConversation || isEditing || isReadOnly) return;
 
     const msgId = `m${Date.now()}`;
+    
+    // Determine the primary type of the message
+    let msgType: 'text' | 'image' | 'video' | 'file' = 'text';
+    if (uploadedFiles.length > 0) {
+      const firstFileType = uploadedFiles[0].type;
+      if (firstFileType === 'image') msgType = 'image';
+      else if (firstFileType === 'video') msgType = 'video';
+      else msgType = 'file';
+    }
+
     const newMessage: Message = {
       id: msgId,
       senderId: state.currentUser?.id || 'u1',
       content: inputText.trim(),
       timestamp: new Date().toISOString(),
-      type: uploadedFiles.length > 0 ? 'file' : 'text',
-      files: uploadedFiles.map(f => ({ url: f.previewUrl, name: f.name, size: f.size, type: f.type })),
+      type: msgType,
+      files: uploadedFiles.map(f => ({ 
+        url: f.previewUrl, 
+        name: f.name, 
+        size: f.size, 
+        type: f.type,
+        mimeType: f.mimeType
+      })),
       reactions: [],
       replyTo: state.replyingTo?.id || undefined,
       mentions: extractMentions(inputText),
@@ -111,30 +130,6 @@ const MessageInput: React.FC = () => {
     // Mock status flow
     setTimeout(() => dispatch({ type: 'SET_MESSAGE_STATUS', payload: { conversationId: activeConversation.id, messageId: msgId, status: 'delivered' } }), 1000);
     setTimeout(() => dispatch({ type: 'SET_MESSAGE_STATUS', payload: { conversationId: activeConversation.id, messageId: msgId, status: 'seen' } }), 2500);
-
-    // Notifications logic remains same...
-    const recipients = activeConversation.type === 'dm' 
-      ? [activeConversation.id.split('_').find(id => id !== state.currentUser?.id)!]
-      : group?.members.filter(m => m !== state.currentUser?.id) || [];
-
-    recipients.forEach(uid => {
-      const isMentioned = newMessage.mentions?.includes(uid);
-      dispatch({
-        type: 'ADD_NOTIFICATION',
-        payload: {
-          id: `n_${Date.now()}_${uid}`,
-          type: isMentioned ? 'mention' : (activeConversation.type === 'dm' ? 'dm_message' : 'group_message'),
-          recipientId: uid,
-          senderId: state.currentUser?.id,
-          conversationId: activeConversation.id,
-          messageId: msgId,
-          title: isMentioned ? `Mentioned in ${activeConversation.name}` : (activeConversation.type === 'dm' ? state.currentUser?.name : activeConversation.name) || 'New Message',
-          body: isMentioned ? `${state.currentUser?.name} tagged you` : `${state.currentUser?.name}: ${newMessage.content.slice(0, 50) || (uploadedFiles.length > 0 ? 'Sent files' : '')}`,
-          timestamp: newMessage.timestamp,
-          read: false
-        }
-      });
-    });
 
     setInputText('');
     dispatch({ type: 'SET_REPLYING_TO', payload: null });
@@ -188,17 +183,29 @@ const MessageInput: React.FC = () => {
         }
       });
     } else {
-       dispatch({ type: 'OPEN_MODAL', payload: { type: 'filePreview', data: { fileName: file.name, fileType: file.type, fileSize: file.size, previewUrl: file.previewUrl } } });
+       dispatch({ 
+         type: 'OPEN_MODAL', 
+         payload: { 
+           type: 'filePreview', 
+           data: { 
+             fileName: file.name, 
+             fileType: file.type, 
+             fileSize: file.size, 
+             previewUrl: file.previewUrl,
+             mimeType: file.mimeType
+           } 
+         } 
+       });
     }
   };
 
-  if (isReadOnly || isAnnouncement) {
+  if (isReadOnly) {
     return (
       <div className="p-6 pt-0">
         <div className="bg-muted/50 border-2 border-dashed border-border rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2 animate-in slide-in-from-bottom-2">
-          {isReadOnly ? <Lock className="h-5 w-5 text-muted-foreground" /> : <ShieldAlert className="h-5 w-5 text-primary" />}
+          <Lock className="h-5 w-5 text-muted-foreground" />
           <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
-            {isReadOnly ? "Read-Only: Only admins can send messages in this group" : "Announcement Channel: Only admins can post here"}
+            Only admins can send messages in this group
           </p>
           <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-60">You can still read messages and react to them</p>
         </div>
@@ -208,7 +215,6 @@ const MessageInput: React.FC = () => {
 
   return (
     <div className="p-6 pt-0 relative">
-      {/* Mentions Picker Logic Remains same... */}
       {showMentions && filteredMembers.length > 0 && (
         <div className="absolute bottom-full left-6 right-6 mb-2 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden z-30 animate-in slide-in-from-bottom-2 duration-200">
           <div className="p-3 border-b border-border bg-muted/30 flex justify-between items-center">
@@ -246,9 +252,11 @@ const MessageInput: React.FC = () => {
                 {file.type === 'image' ? (
                   <img src={file.previewUrl} alt="preview" className="w-full h-full object-cover transition-transform group-hover/thumb:scale-110" />
                 ) : file.type === 'video' ? (
-                  <div className="flex flex-col items-center gap-1">
-                    <Video className="h-6 w-6 text-muted-foreground" />
-                    <span className="text-[8px] font-bold uppercase truncate px-1 w-full text-center">{file.name}</span>
+                  <div className="relative w-full h-full">
+                    <video src={file.previewUrl} className="w-full h-full object-cover opacity-60" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <Play className="h-5 w-5 text-white fill-white" />
+                    </div>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-1">
