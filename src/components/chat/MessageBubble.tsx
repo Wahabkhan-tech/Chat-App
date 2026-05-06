@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -132,13 +131,13 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
     const renderText = () => {
       if (!message.content) return null;
       
-      // Handle Mentions
-      let content = message.content.replace(/@\[(.*?)\]\((.*?)\)/g, '<span class="text-accent bg-accent/10 px-1 rounded font-bold cursor-pointer" data-user-id="$2">@$1</span>');
+      // 1. Handle Mentions
+      let content = message.content.replace(/@\[(.*?)\]\((.*?)\)/g, '<span class="text-accent bg-accent/10 px-1 rounded font-bold cursor-pointer hover:bg-accent/20 transition-colors" data-user-id="$2">@$1</span>');
       
-      // Handle Links
+      // 2. Handle Links (making them clickable)
       const urlRegex = /(https?:\/\/[^\s]+)/g;
       content = content.replace(urlRegex, (url) => {
-        return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-secondary underline decoration-secondary/30 hover:decoration-secondary transition-all font-medium">${url}</a>`;
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-blue-500 underline decoration-blue-500/30 hover:decoration-blue-500 transition-all font-medium">${url}</a>`;
       });
 
       return (
