@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -6,7 +7,7 @@ import { useAppContext } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 import Avatar from '../ui/Avatar';
 import { format } from 'date-fns';
-import { Reply, Forward, SmilePlus, Edit2, Trash2, MoreHorizontal, Check, X, Ban, Pin, CheckCheck, Clock } from 'lucide-react';
+import { Reply, Forward, SmilePlus, Edit2, Trash2, MoreHorizontal, Check, X, Ban, Pin, CheckCheck, Clock, UserX, Users } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
@@ -55,7 +56,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'center' });
       
-      // Add highlight effect
       element.classList.add('ring-4', 'ring-primary/40', 'bg-primary/5', 'rounded-2xl');
       setTimeout(() => {
         element.classList.remove('ring-4', 'ring-primary/40', 'bg-primary/5');
@@ -82,21 +82,35 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
     dispatch({ type: 'ADD_TOAST', payload: { message: '✅ Message updated', type: 'success' } });
   };
 
-  const handleDelete = () => {
+  const handleDeleteForMe = () => {
+    dispatch({
+      type: 'HIDE_DELETED_MESSAGE',
+      payload: { conversationId: activeConversationId, messageId: message.id, userId: state.currentUser!.id }
+    });
+    dispatch({ 
+      type: 'ADD_TOAST', 
+      payload: { 
+        message: '🗑 Message removed from your view', 
+        type: 'info',
+        onUndo: () => dispatch({ type: 'UNDO_DELETE', payload: { conversationId: activeConversationId, messageId: message.id } })
+      } 
+    });
+    dispatch({ type: 'SET_DELETE_CONFIRM', payload: null });
+  };
+
+  const handleDeleteForEveryone = () => {
     dispatch({
       type: 'DELETE_MESSAGE',
       payload: { conversationId: activeConversationId, messageId: message.id, deletedBy: state.currentUser!.id, deletedAt: new Date().toISOString() }
     });
-    if (isMe) {
-      dispatch({ 
-        type: 'ADD_TOAST', 
-        payload: { 
-          message: '🗑 Message deleted', 
-          type: 'info',
-          onUndo: () => dispatch({ type: 'UNDO_DELETE', payload: { conversationId: activeConversationId, messageId: message.id } })
-        } 
-      });
-    }
+    dispatch({ 
+      type: 'ADD_TOAST', 
+      payload: { 
+        message: '🗑 Message deleted for everyone', 
+        type: 'info',
+        onUndo: () => dispatch({ type: 'UNDO_DELETE', payload: { conversationId: activeConversationId, messageId: message.id } })
+      } 
+    });
     dispatch({ type: 'SET_DELETE_CONFIRM', payload: null });
   };
 
@@ -112,14 +126,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
            <div className={cn("px-4 py-2 rounded-2xl border border-dashed bg-muted/10 text-[11px] text-muted-foreground italic flex items-center gap-2 shadow-inner", isMe ? "rounded-tr-none" : "rounded-tl-none")}>
             <Ban className="h-3 w-3" />
             {message.deletedBy === 'admin' ? 'Message deleted by Admin' : isMe ? 'You deleted this message' : 'This message was deleted'}
-            {!isMe && (
-              <button 
-                onClick={() => dispatch({ type: 'HIDE_DELETED_MESSAGE', payload: { conversationId: activeConversationId, messageId: message.id, userId: state.currentUser!.id } })}
-                className="ml-2 hover:text-foreground p-0.5 rounded-full hover:bg-muted transition-colors"
-              >
-                <X className="h-2.5 w-2.5" />
-              </button>
-            )}
           </div>
           <div className="mt-1 px-1">
             <p className="text-[10px] text-muted-foreground font-medium">{format(new Date(message.timestamp), 'h:mm a')}</p>
@@ -156,11 +162,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
 
     const renderText = () => {
       if (!message.content) return null;
-      
-      // 1. Handle Mentions
       let content = message.content.replace(/@\[(.*?)\]\((.*?)\)/g, '<span class="text-accent bg-accent/10 px-1 rounded font-bold cursor-pointer hover:bg-accent/20 transition-colors" data-user-id="$2">@$1</span>');
-      
-      // 2. Handle Links (making them clickable)
       const urlRegex = /(https?:\/\/[^\s]+)/g;
       content = content.replace(urlRegex, (url) => {
         return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-blue-500 underline decoration-blue-500/30 hover:decoration-blue-500 transition-all font-medium">${url}</a>`;
@@ -194,7 +196,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
   };
 
   return (
-    <div className={cn('flex gap-3 group/msg relative animate-in fade-in slide-in-from-bottom-1 duration-300', isMe ? 'justify-end' : 'justify-start', !isFirstInGroup && 'mt-1')}>
+    <div id={`msg-${message.id}`} className={cn('flex gap-3 group/msg relative animate-in fade-in slide-in-from-bottom-1 duration-300', isMe ? 'justify-end' : 'justify-start', !isFirstInGroup && 'mt-1')}>
       {!isMe && (
         <div className="w-8 shrink-0">
           {isFirstInGroup && <Avatar name={sender?.name || ''} src={sender?.avatar} size="sm" />}
@@ -247,11 +249,16 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
         )}
 
         {isConfirmingDelete && (
-          <div className="mb-2 p-3 bg-card border-2 border-destructive/20 rounded-2xl shadow-2xl z-20 animate-in zoom-in-95 duration-200">
-            <p className="text-xs font-bold mb-3 px-1">Delete this message? This cannot be undone.</p>
-            <div className="flex gap-2">
-              <Button size="sm" variant="ghost" className="h-8 text-xs flex-1 rounded-xl" onClick={() => dispatch({ type: 'SET_DELETE_CONFIRM', payload: null })}>Cancel</Button>
-              <Button size="sm" variant="destructive" className="h-8 text-xs flex-1 rounded-xl" onClick={handleDelete}>Delete</Button>
+          <div className="mb-2 p-3 bg-card border-2 border-destructive/20 rounded-2xl shadow-2xl z-20 animate-in zoom-in-95 duration-200 min-w-[200px]">
+            <p className="text-xs font-bold mb-3 px-1">Delete message?</p>
+            <div className="flex flex-col gap-2">
+              <Button size="sm" variant="outline" className="h-8 text-[10px] justify-start gap-2 rounded-lg" onClick={handleDeleteForMe}>
+                <UserX className="h-3 w-3" /> Delete for me
+              </Button>
+              <Button size="sm" variant="destructive" className="h-8 text-[10px] justify-start gap-2 rounded-lg" onClick={handleDeleteForEveryone}>
+                <Users className="h-3 w-3" /> Delete for everyone
+              </Button>
+              <Button size="sm" variant="ghost" className="h-8 text-[10px] rounded-lg" onClick={() => dispatch({ type: 'SET_DELETE_CONFIRM', payload: null })}>Cancel</Button>
             </div>
           </div>
         )}

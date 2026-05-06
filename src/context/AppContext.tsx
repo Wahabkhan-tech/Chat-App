@@ -153,7 +153,8 @@ type AppAction =
   | { type: 'UNDO_DELETE'; payload: { conversationId: string; messageId: string } }
   | { type: 'ADD_UPLOADED_FILES'; payload: UploadedFile[] }
   | { type: 'REMOVE_UPLOADED_FILE'; payload: number }
-  | { type: 'CLEAR_UPLOADED_FILES' };
+  | { type: 'CLEAR_UPLOADED_FILES' }
+  | { type: 'SET_DELETE_CONFIRM'; payload: string | null };
 
 const initialState: AppState = {
   currentUser: null,
@@ -242,7 +243,6 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           let newOwnerId = g.ownerId;
           
           if (action.payload.userId === g.ownerId) {
-            // Succession Logic: If owner removed, pick next admin or member
             newOwnerId = newAdmins[0] || newMembers[0] || '';
           }
           
@@ -277,7 +277,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         groups: state.groups.map(g => g.id === action.payload.groupId ? {
           ...g,
           ownerId: action.payload.newOwnerId,
-          admins: [...new Set([...g.admins, action.payload.newOwnerId, action.payload.oldOwnerId])] // Old owner stays co-admin
+          admins: [...new Set([...g.admins, action.payload.newOwnerId, action.payload.oldOwnerId])]
         } : g),
         messages: {
           ...state.messages,
@@ -343,6 +343,32 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         messages: {
           ...state.messages,
           [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => m.id === action.payload.messageId ? { ...m, isDeleted: true, deletedBy: action.payload.deletedBy, deletedAt: action.payload.deletedAt } : m)
+        },
+        chatUI: { ...state.chatUI, deleteConfirmMessageId: null }
+      };
+    case 'HIDE_DELETED_MESSAGE':
+      return {
+        ...state,
+        messages: {
+          ...state.messages,
+          [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => 
+            m.id === action.payload.messageId 
+              ? { ...m, hiddenFor: [...(m.hiddenFor || []), action.payload.userId] } 
+              : m
+          )
+        },
+        chatUI: { ...state.chatUI, deleteConfirmMessageId: null }
+      };
+    case 'UNDO_DELETE':
+      return {
+        ...state,
+        messages: {
+          ...state.messages,
+          [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => 
+            m.id === action.payload.messageId 
+              ? { ...m, isDeleted: false, hiddenFor: (m.hiddenFor || []).filter(u => u !== state.currentUser?.id), deletedAt: undefined, deletedBy: undefined } 
+              : m
+          )
         }
       };
     case 'SET_MESSAGE_STATUS':
@@ -452,18 +478,11 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       const updatedMessages = (state.messages[conversationId] || []).map(m => {
         if (m.id === messageId) {
           let reactions = [...m.reactions];
-          
-          // RULE: One reaction per user. 
-          // 1. Remove user from ANY existing reaction first
           reactions = reactions.map(r => ({
             ...r,
             users: r.users.filter(u => u !== userId)
           })).filter(r => r.users.length > 0);
-
-          // 2. Find if the user was toggling the SAME emoji off
           const wasSameEmoji = m.reactions.find(r => r.emoji === emoji && r.users.includes(userId));
-
-          // 3. If it wasn't a toggle-off, add the NEW reaction
           if (!wasSameEmoji) {
             const rIndex = reactions.findIndex(r => r.emoji === emoji);
             if (rIndex > -1) {
@@ -472,7 +491,6 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
               reactions.push({ emoji, users: [userId] });
             }
           }
-
           return { ...m, reactions };
         }
         return m;
@@ -548,14 +566,6 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           [action.payload]: { ...(state.conversationMeta[action.payload] || { muted: false, pinned: false }), unreadCount: 1 }
         }
       };
-    case 'UNDO_DELETE':
-      return {
-        ...state,
-        messages: {
-          ...state.messages,
-          [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => m.id === action.payload.messageId ? { ...m, isDeleted: false, deletedBy: undefined, deletedAt: undefined } : m)
-        }
-      };
     case 'ADD_UPLOADED_FILES':
       return {
         ...state,
@@ -580,6 +590,11 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           uploadedFiles: []
         }
       };
+    case 'SET_DELETE_CONFIRM':
+      return {
+        ...state,
+        chatUI: { ...state.chatUI, deleteConfirmMessageId: action.payload }
+      };
     default:
       return state;
   }
@@ -601,7 +616,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   }, [state.theme]);
 
-  // Auto-unmute logic
   useEffect(() => {
     const checkMuteExpiry = () => {
       const now = new Date();
