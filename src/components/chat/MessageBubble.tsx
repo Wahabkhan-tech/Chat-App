@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -6,7 +7,7 @@ import { useAppContext } from '@/context/AppContext';
 import { cn } from '@/lib/utils';
 import Avatar from '../ui/Avatar';
 import { format } from 'date-fns';
-import { Reply, Forward, SmilePlus, Edit2, Trash2, MoreHorizontal, Check, X, Ban, Pin, CheckCheck, Clock, UserX, Users } from 'lucide-react';
+import { Reply, Forward, SmilePlus, Edit2, Trash2, MoreHorizontal, Check, X, Ban, Pin, CheckCheck, Clock, Undo2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
@@ -36,16 +37,12 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
   const isAdmin = state.currentUser?.role === 'admin';
   const sender = state.users.find(u => u.id === message.senderId);
   const isEditing = state.chatUI.editingMessageId === message.id;
-  const isConfirmingDelete = state.chatUI.deleteConfirmMessageId === message.id;
   const isDeleted = message.isDeleted;
-  const isHidden = message.hiddenFor?.includes(state.currentUser?.id || '');
 
   const activeConversationId = state.activeConversation?.id || '';
   const repliedMessage = message.replyTo ? 
     state.messages[activeConversationId]?.find(m => m.id === message.replyTo) : null;
   const repliedSender = repliedMessage ? state.users.find(u => u.id === repliedMessage.senderId) : null;
-
-  if (isHidden) return null;
 
   const handleJumpToOriginal = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -63,6 +60,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
   };
 
   const handleReaction = (emoji: string) => {
+    if (isDeleted) return;
     dispatch({
       type: 'ADD_REACTION',
       payload: { conversationId: activeConversationId, messageId: message.id, emoji, userId: state.currentUser?.id || '' }
@@ -81,50 +79,47 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
     dispatch({ type: 'ADD_TOAST', payload: { message: '✅ Message updated', type: 'success' } });
   };
 
-  const handleDeleteForMe = () => {
-    dispatch({
-      type: 'HIDE_DELETED_MESSAGE',
-      payload: { conversationId: activeConversationId, messageId: message.id, userId: state.currentUser!.id }
-    });
-    dispatch({ 
-      type: 'ADD_TOAST', 
-      payload: { 
-        message: '🗑 Message removed from your view', 
-        type: 'info',
-        onUndo: () => dispatch({ type: 'UNDO_DELETE', payload: { conversationId: activeConversationId, messageId: message.id } })
-      } 
-    });
-    dispatch({ type: 'SET_DELETE_CONFIRM', payload: null });
-  };
-
-  const handleDeleteForEveryone = () => {
+  const handleDelete = () => {
     dispatch({
       type: 'DELETE_MESSAGE',
       payload: { conversationId: activeConversationId, messageId: message.id, deletedBy: state.currentUser!.id, deletedAt: new Date().toISOString() }
     });
-    dispatch({ 
-      type: 'ADD_TOAST', 
-      payload: { 
-        message: '🗑 Message deleted for everyone', 
-        type: 'info',
-        onUndo: () => dispatch({ type: 'UNDO_DELETE', payload: { conversationId: activeConversationId, messageId: message.id } })
-      } 
+  };
+
+  const handleUndoDelete = () => {
+    dispatch({
+      type: 'UNDO_DELETE',
+      payload: { conversationId: activeConversationId, messageId: message.id }
     });
-    dispatch({ type: 'SET_DELETE_CONFIRM', payload: null });
   };
 
   if (isDeleted) {
     return (
-      <div className={cn('flex gap-3 mb-1', isMe ? 'justify-end' : 'justify-start')}>
+      <div id={`msg-${message.id}`} className={cn('flex gap-3 group/msg relative animate-in fade-in duration-300', isMe ? 'justify-end' : 'justify-start', !isFirstInGroup && 'mt-1')}>
         {!isMe && (
           <div className="w-8 shrink-0">
             {isFirstInGroup && <Avatar name={sender?.name || ''} src={sender?.avatar} size="sm" />}
           </div>
         )}
         <div className={cn('flex flex-col', isMe ? 'items-end' : 'items-start')}>
-           <div className={cn("px-4 py-2 rounded-2xl border border-dashed bg-muted/10 text-[11px] text-muted-foreground italic flex items-center gap-2 shadow-inner", isMe ? "rounded-tr-none" : "rounded-tl-none")}>
-            <Ban className="h-3 w-3" />
-            {message.deletedBy === 'admin' ? 'Message deleted by Admin' : isMe ? 'You deleted this message' : 'This message was deleted'}
+           <div className={cn(
+             "px-4 py-2.5 rounded-2xl border border-dashed text-xs italic flex items-center gap-4 transition-all shadow-inner",
+             isMe 
+               ? "bg-muted/10 border-muted-foreground/30 text-muted-foreground rounded-tr-none" 
+               : "bg-muted/20 border-muted-foreground/20 text-muted-foreground/60 rounded-tl-none"
+           )}>
+            <div className="flex items-center gap-2">
+              <Ban className="h-3 w-3" />
+              <span>{isMe ? 'You deleted this message' : 'This message was deleted'}</span>
+            </div>
+            {isMe && (
+              <button 
+                onClick={handleUndoDelete}
+                className="flex items-center gap-1.5 px-2.5 py-1 bg-primary text-white rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-primary/90 transition-all shadow-sm active:scale-95 not-italic"
+              >
+                <Undo2 className="h-3 w-3" /> Undo
+              </button>
+            )}
           </div>
           <div className="mt-1 px-1 flex items-center gap-2">
             <p className="text-[10px] text-muted-foreground font-medium">{format(new Date(message.timestamp), 'h:mm a')}</p>
@@ -207,7 +202,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
           <span className="text-[10px] font-bold text-primary mb-1 uppercase tracking-widest ml-1">{sender?.name}</span>
         )}
 
-        {!isEditing && !isConfirmingDelete && (
+        {!isEditing && (
           <div className={cn(
             "flex items-center gap-1 mb-1 opacity-0 group-hover/msg:opacity-100 transition-all bg-card border rounded-xl p-1 shadow-xl z-10 scale-95 group-hover/msg:scale-100",
             isMe ? "mr-1" : "ml-1"
@@ -250,7 +245,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
                     <DropdownMenuSeparator />
                     <DropdownMenuItem 
                       className="gap-2 py-2.5 text-destructive font-medium focus:bg-destructive/10 cursor-pointer" 
-                      onClick={() => dispatch({ type: 'SET_DELETE_CONFIRM', payload: message.id })}
+                      onClick={handleDelete}
                     >
                       <Trash2 className="h-4 w-4" /> Delete
                     </DropdownMenuItem>
@@ -258,21 +253,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-        )}
-
-        {isConfirmingDelete && (
-          <div className="mb-2 p-3 bg-card border-2 border-destructive/20 rounded-2xl shadow-2xl z-20 animate-in zoom-in-95 duration-200 min-w-[200px]">
-            <p className="text-xs font-bold mb-3 px-1">Delete message?</p>
-            <div className="flex flex-col gap-2">
-              <Button size="sm" variant="outline" className="h-8 text-[10px] justify-start gap-2 rounded-lg" onClick={handleDeleteForMe}>
-                <UserX className="h-3 w-3" /> Delete for me
-              </Button>
-              <Button size="sm" variant="destructive" className="h-8 text-[10px] justify-start gap-2 rounded-lg" onClick={handleDeleteForEveryone}>
-                <Users className="h-3 w-3" /> Delete for everyone
-              </Button>
-              <Button size="sm" variant="ghost" className="h-8 text-[10px] rounded-lg" onClick={() => dispatch({ type: 'SET_DELETE_CONFIRM', payload: null })}>Cancel</Button>
-            </div>
           </div>
         )}
 

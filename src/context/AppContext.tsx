@@ -86,7 +86,6 @@ interface AppState {
   };
   chatUI: {
     editingMessageId: string | null;
-    deleteConfirmMessageId: string | null;
     searchQuery: string;
     isSearchActive: boolean;
     uploadedFiles: UploadedFile[];
@@ -116,7 +115,6 @@ type AppAction =
   | { type: 'SEND_MESSAGE'; payload: { conversationId: string; message: Message } }
   | { type: 'EDIT_MESSAGE'; payload: { conversationId: string; messageId: string; newContent: string; editedAt: string } }
   | { type: 'DELETE_MESSAGE'; payload: { conversationId: string; messageId: string; deletedBy: string; deletedAt: string } }
-  | { type: 'HIDE_DELETED_MESSAGE'; payload: { conversationId: string; messageId: string; userId: string } }
   | { type: 'SET_MESSAGE_STATUS'; payload: { conversationId: string; messageId: string; status: Message['status'] } }
   | { type: 'SET_ACTIVE_CONVERSATION'; payload: ActiveConversation | null }
   | { type: 'PIN_CONVERSATION'; payload: string }
@@ -153,8 +151,7 @@ type AppAction =
   | { type: 'UNDO_DELETE'; payload: { conversationId: string; messageId: string } }
   | { type: 'ADD_UPLOADED_FILES'; payload: UploadedFile[] }
   | { type: 'REMOVE_UPLOADED_FILE'; payload: number }
-  | { type: 'CLEAR_UPLOADED_FILES' }
-  | { type: 'SET_DELETE_CONFIRM'; payload: string | null };
+  | { type: 'CLEAR_UPLOADED_FILES' };
 
 const initialState: AppState = {
   currentUser: null,
@@ -177,7 +174,6 @@ const initialState: AppState = {
   mediaGallery: { open: false, items: [], currentIndex: 0 },
   chatUI: { 
     editingMessageId: null, 
-    deleteConfirmMessageId: null, 
     searchQuery: '', 
     isSearchActive: false,
     uploadedFiles: []
@@ -342,22 +338,12 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         messages: {
           ...state.messages,
-          [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => m.id === action.payload.messageId ? { ...m, isDeleted: true, deletedBy: action.payload.deletedBy, deletedAt: action.payload.deletedAt } : m)
-        },
-        chatUI: { ...state.chatUI, deleteConfirmMessageId: null }
-      };
-    case 'HIDE_DELETED_MESSAGE':
-      return {
-        ...state,
-        messages: {
-          ...state.messages,
           [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => 
             m.id === action.payload.messageId 
-              ? { ...m, hiddenFor: [...(m.hiddenFor || []), action.payload.userId] } 
+              ? { ...m, isDeleted: true, deletedBy: action.payload.deletedBy, deletedAt: action.payload.deletedAt } 
               : m
           )
-        },
-        chatUI: { ...state.chatUI, deleteConfirmMessageId: null }
+        }
       };
     case 'UNDO_DELETE':
       return {
@@ -366,7 +352,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           ...state.messages,
           [action.payload.conversationId]: (state.messages[action.payload.conversationId] || []).map(m => 
             m.id === action.payload.messageId 
-              ? { ...m, isDeleted: false, hiddenFor: (m.hiddenFor || []).filter(u => u !== state.currentUser?.id), deletedAt: undefined, deletedBy: undefined } 
+              ? { ...m, isDeleted: false, deletedAt: undefined, deletedBy: undefined } 
               : m
           )
         }
@@ -589,11 +575,6 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           ...state.chatUI,
           uploadedFiles: []
         }
-      };
-    case 'SET_DELETE_CONFIRM':
-      return {
-        ...state,
-        chatUI: { ...state.chatUI, deleteConfirmMessageId: action.payload }
       };
     default:
       return state;
