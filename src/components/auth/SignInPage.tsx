@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -46,23 +45,23 @@ const SignInPage: React.FC = () => {
   };
 
   return (
-    <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f8f9fa] relative overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-l from-orange-100/30 to-transparent rounded-full -mr-48 -mt-48 blur-3xl" />
-      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-r from-red-100/20 to-transparent rounded-full -ml-32 -mb-32 blur-3xl" />
+    <div className="h-screen w-full flex flex-col items-center justify-center bg-background relative overflow-hidden transition-colors duration-300">
+      {/* Background decoration - Using theme variables for softer gradients */}
+      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-l from-primary/5 to-transparent rounded-full -mr-48 -mt-48 blur-3xl" />
+      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-r from-secondary/5 to-transparent rounded-full -ml-32 -mb-32 blur-3xl" />
       
       <div className="relative z-10 w-full max-w-md px-6 flex flex-col items-center">
-        <div className="bg-white p-8 md:p-10 rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-white/20 w-full flex flex-col items-center max-h-[95vh] overflow-y-auto scrollbar-hide">
+        <div className="bg-card p-8 md:p-10 rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-border/50 w-full flex flex-col items-center max-h-[95vh] overflow-y-auto scrollbar-hide">
           <div className="flex flex-col items-center mb-10 w-full">
             {/* Logo Container */}
-            <div className="w-48 h-24 border-2 border-black rounded-[40px] flex items-center justify-center mb-6 relative overflow-hidden bg-transparent">
-               <div className="w-16 h-16 bg-black rounded-2xl flex items-center justify-center overflow-hidden">
+            <div className="w-48 h-24 border-2 border-foreground rounded-[40px] flex items-center justify-center mb-6 relative overflow-hidden bg-transparent">
+               <div className="w-16 h-16 bg-foreground rounded-2xl flex items-center justify-center overflow-hidden">
                   {logoImage && (
                     <Image 
                       src={logoImage.imageUrl} 
                       alt="Mawby Logo" 
                       fill 
-                      className="object-contain p-3" 
+                      className="object-contain p-3 invert dark:invert-0" 
                       data-ai-hint={logoImage.imageHint}
                     />
                   )}
@@ -82,7 +81,7 @@ const SignInPage: React.FC = () => {
                   id="email"
                   type="email"
                   placeholder="name@mawbytec.com"
-                  className="pl-12 h-14 text-sm bg-muted/20 border-transparent focus:bg-white focus:border-primary/30 transition-all rounded-2xl"
+                  className="pl-12 h-14 text-sm bg-muted/20 border-transparent focus:bg-background focus:border-primary/30 transition-all rounded-2xl"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -98,7 +97,7 @@ const SignInPage: React.FC = () => {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="••••••••"
-                  className="pl-12 pr-12 h-14 text-sm bg-muted/20 border-transparent focus:bg-white focus:border-primary/30 transition-all rounded-2xl"
+                  className="pl-12 pr-12 h-14 text-sm bg-muted/20 border-transparent focus:bg-background focus:border-primary/30 transition-all rounded-2xl"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
