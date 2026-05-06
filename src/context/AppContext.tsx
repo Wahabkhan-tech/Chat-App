@@ -304,10 +304,21 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         previewUrl: f.url
       }));
 
+      const newLinks: SharedFile[] = (message.links || []).map(l => ({
+        id: `l_${Date.now()}_${Math.random()}`,
+        name: l.title || l.url,
+        size: l.domain,
+        type: 'link',
+        uploadedBy: message.senderId,
+        conversationId: conversationId,
+        timestamp: message.timestamp,
+        previewUrl: l.url
+      }));
+
       return {
         ...state,
         messages: { ...state.messages, [conversationId]: [...(state.messages[conversationId] || []), message] },
-        sharedFiles: [...state.sharedFiles, ...newFiles],
+        sharedFiles: [...state.sharedFiles, ...newFiles, ...newLinks],
         conversationMeta: {
           ...state.conversationMeta,
           [conversationId]: { ...meta, unreadCount: 0 }

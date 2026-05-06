@@ -10,12 +10,14 @@ import { Message, MessageFile } from '@/mock/messages';
 import Avatar from '../ui/Avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { getLinkMetadata } from '@/services/link-preview';
 
 const COMMON_EMOJIS = ['😀', '😂', '😊', '😍', '👍', '🙌', '🔥', '✨', '🚀', '💡', '✅', '❌', '👋', '🎉', '🙏', '💯'];
 
 const MessageInput: React.FC = () => {
   const { state, dispatch } = useAppContext();
   const [inputText, setInputText] = useState('');
+  const [isSending, setIsSending] = useState(false);
   
   const [showMentions, setShowMentions] = useState(false);
   const [mentionSearch, setMentionSearch] = useState('');
@@ -93,12 +95,23 @@ const MessageInput: React.FC = () => {
     }
   };
 
-  const handleSendMessage = (e?: React.FormEvent) => {
+  const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if ((!inputText.trim() && uploadedFiles.length === 0) || !activeConversation || isEditing || isReadOnly) return;
+    if ((!inputText.trim() && uploadedFiles.length === 0) || !activeConversation || isEditing || isReadOnly || isSending) return;
 
+    setIsSending(true);
     const msgId = `m${Date.now()}`;
     
+    // Detect URLs and fetch metadata for the first one
+    const urlRegex = /(https?:\/\/[^\s]+)/g;
+    const urls = inputText.match(urlRegex);
+    let links: any[] = [];
+    
+    if (urls && urls.length > 0) {
+      const metadata = await getLinkMetadata(urls[0]);
+      if (metadata) links.push(metadata);
+    }
+
     let msgType: 'text' | 'image' | 'video' | 'file' = 'text';
     if (uploadedFiles.length > 0) {
       const firstFileType = uploadedFiles[0].type;
@@ -123,6 +136,7 @@ const MessageInput: React.FC = () => {
       reactions: [],
       replyTo: state.replyingTo?.id || undefined,
       mentions: extractMentions(inputText),
+      links: links,
       status: 'sending'
     };
 
@@ -134,6 +148,7 @@ const MessageInput: React.FC = () => {
     setInputText('');
     dispatch({ type: 'SET_REPLYING_TO', payload: null });
     dispatch({ type: 'CLEAR_UPLOADED_FILES' });
+    setIsSending(false);
   };
 
   const extractMentions = (text: string) => {
@@ -319,7 +334,7 @@ const MessageInput: React.FC = () => {
         <form onSubmit={handleSendMessage} className="flex flex-col">
           <textarea
             ref={textareaRef}
-            disabled={isEditing}
+            disabled={isEditing || isSending}
             onPaste={handlePaste}
             placeholder={isEditing ? "Finish editing the message above first" : `Message ${activeConversation?.name}...`}
             className="w-full p-4 bg-transparent outline-none resize-none min-h-[56px] max-h-[160px] text-sm text-foreground placeholder:text-muted-foreground/60"
@@ -337,11 +352,11 @@ const MessageInput: React.FC = () => {
           />
           <div className="px-4 pb-3 flex items-center justify-between">
             <div className="flex items-center gap-1">
-              <button type="button" disabled={isEditing} className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all" onClick={() => fileInputRef.current?.click()}><Paperclip className="h-4 w-4" /></button>
+              <button type="button" disabled={isEditing || isSending} className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all" onClick={() => fileInputRef.current?.click()}><Paperclip className="h-4 w-4" /></button>
               
               <Popover>
                 <PopoverTrigger asChild>
-                  <button type="button" disabled={isEditing} className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all">
+                  <button type="button" disabled={isEditing || isSending} className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary transition-all">
                     <Smile className="h-4 w-4" />
                   </button>
                 </PopoverTrigger>
@@ -367,8 +382,8 @@ const MessageInput: React.FC = () => {
             </div>
             <button 
               type="submit" 
-              disabled={(!inputText.trim() && uploadedFiles.length === 0) || isEditing}
-              className={cn('p-2 rounded-xl transition-all flex items-center gap-2 px-5 shadow-lg', (inputText.trim() || uploadedFiles.length > 0) && !isEditing ? 'bg-primary text-white hover:bg-primary/90 hover:scale-105' : 'bg-muted text-muted-foreground cursor-not-allowed')}
+              disabled={(!inputText.trim() && uploadedFiles.length === 0) || isEditing || isSending}
+              className={cn('p-2 rounded-xl transition-all flex items-center gap-2 px-5 shadow-lg', (inputText.trim() || uploadedFiles.length > 0) && !isEditing && !isSending ? 'bg-primary text-white hover:bg-primary/90 hover:scale-105' : 'bg-muted text-muted-foreground cursor-not-allowed')}
             >
               <span className="text-[11px] font-bold uppercase tracking-widest">Send</span>
               <Send className="h-4 w-4" />

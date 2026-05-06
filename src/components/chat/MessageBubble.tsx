@@ -13,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import FileRenderer from './FileRenderer';
+import LinkPreviewCard from './LinkPreviewCard';
 
 interface MessageBubbleProps {
   message: Message;
@@ -130,8 +131,24 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
 
     const renderText = () => {
       if (!message.content) return null;
-      const content = message.content.replace(/@\[(.*?)\]\((.*?)\)/g, '<span class="text-accent bg-accent/10 px-1 rounded font-bold cursor-pointer" data-user-id="$2">@$1</span>');
-      return <p className="text-sm whitespace-pre-wrap leading-relaxed" dangerouslySetInnerHTML={{ __html: content }} />;
+      
+      // Handle Mentions
+      let content = message.content.replace(/@\[(.*?)\]\((.*?)\)/g, '<span class="text-accent bg-accent/10 px-1 rounded font-bold cursor-pointer" data-user-id="$2">@$1</span>');
+      
+      // Handle Links
+      const urlRegex = /(https?:\/\/[^\s]+)/g;
+      content = content.replace(urlRegex, (url) => {
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-secondary underline decoration-secondary/30 hover:decoration-secondary transition-all font-medium">${url}</a>`;
+      });
+
+      return (
+        <div className="space-y-2">
+          <p className="text-sm whitespace-pre-wrap leading-relaxed" dangerouslySetInnerHTML={{ __html: content }} />
+          {message.links && message.links.length > 0 && (
+            <LinkPreviewCard metadata={message.links[0]} />
+          )}
+        </div>
+      );
     };
 
     if (message.type === 'file' || message.files) {
@@ -244,7 +261,6 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
           {renderContent()}
         </div>
 
-        {/* REACTIONS CLUSTER: Moved outside the bubble */}
         {message.reactions && message.reactions.length > 0 && !isEditing && (
           <div className={cn("flex flex-wrap gap-1 mt-1.5", isMe ? "justify-end" : "justify-start")}>
             {message.reactions.map((r, i) => {
