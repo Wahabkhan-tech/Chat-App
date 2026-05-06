@@ -47,6 +47,22 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
 
   if (isHidden) return null;
 
+  const handleJumpToOriginal = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!message.replyTo) return;
+    
+    const element = document.getElementById(`msg-${message.replyTo}`);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      
+      // Add highlight effect
+      element.classList.add('ring-4', 'ring-primary/40', 'bg-primary/5', 'rounded-2xl');
+      setTimeout(() => {
+        element.classList.remove('ring-4', 'ring-primary/40', 'bg-primary/5');
+      }, 2000);
+    }
+  };
+
   const handleReaction = (emoji: string) => {
     dispatch({
       type: 'ADD_REACTION',
@@ -87,17 +103,27 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
   if (isDeleted) {
     return (
       <div className={cn('flex gap-3 mb-1', isMe ? 'justify-end' : 'justify-start')}>
-        <div className={cn("px-4 py-1.5 rounded-2xl border border-dashed bg-muted/10 text-[11px] text-muted-foreground italic flex items-center gap-2", isMe ? "rounded-tr-none" : "rounded-tl-none")}>
-          <Ban className="h-3 w-3" />
-          {message.deletedBy === 'admin' ? 'Message deleted by Admin' : isMe ? 'You deleted this message' : 'This message was deleted'}
-          {!isMe && (
-            <button 
-              onClick={() => dispatch({ type: 'HIDE_DELETED_MESSAGE', payload: { conversationId: activeConversationId, messageId: message.id, userId: state.currentUser!.id } })}
-              className="ml-2 hover:text-foreground p-0.5 rounded-full hover:bg-muted"
-            >
-              <X className="h-2.5 w-2.5" />
-            </button>
-          )}
+        {!isMe && (
+          <div className="w-8 shrink-0">
+            {isFirstInGroup && <Avatar name={sender?.name || ''} src={sender?.avatar} size="sm" />}
+          </div>
+        )}
+        <div className={cn('flex flex-col', isMe ? 'items-end' : 'items-start')}>
+           <div className={cn("px-4 py-2 rounded-2xl border border-dashed bg-muted/10 text-[11px] text-muted-foreground italic flex items-center gap-2 shadow-inner", isMe ? "rounded-tr-none" : "rounded-tl-none")}>
+            <Ban className="h-3 w-3" />
+            {message.deletedBy === 'admin' ? 'Message deleted by Admin' : isMe ? 'You deleted this message' : 'This message was deleted'}
+            {!isMe && (
+              <button 
+                onClick={() => dispatch({ type: 'HIDE_DELETED_MESSAGE', payload: { conversationId: activeConversationId, messageId: message.id, userId: state.currentUser!.id } })}
+                className="ml-2 hover:text-foreground p-0.5 rounded-full hover:bg-muted transition-colors"
+              >
+                <X className="h-2.5 w-2.5" />
+              </button>
+            )}
+          </div>
+          <div className="mt-1 px-1">
+            <p className="text-[10px] text-muted-foreground font-medium">{format(new Date(message.timestamp), 'h:mm a')}</p>
+          </div>
         </div>
       </div>
     );
@@ -231,13 +257,18 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
         )}
 
         {repliedMessage && !isEditing && (
-          <div className={cn(
-            "p-2 px-3 mb-1 border-l-4 rounded-lg bg-muted/20 text-[11px] text-muted-foreground italic max-w-[240px] shadow-sm",
-            isMe ? "border-primary/50" : "border-accent/50"
-          )}>
+          <button 
+            onClick={handleJumpToOriginal}
+            className={cn(
+              "p-2 px-3 mb-1 border-l-4 rounded-lg bg-muted/20 text-[11px] text-muted-foreground italic max-w-[240px] shadow-sm text-left hover:bg-muted/30 transition-all",
+              isMe ? "border-primary/50" : "border-accent/50"
+            )}
+          >
             <p className="font-bold text-[9px] uppercase not-italic mb-1 text-primary/70">{repliedSender?.name}</p>
-            <p className="truncate opacity-70">{repliedMessage.content}</p>
-          </div>
+            <p className="truncate opacity-70">
+              {repliedMessage.isDeleted ? "This message was deleted" : repliedMessage.content || "Media file"}
+            </p>
+          </button>
         )}
         
         {message.content?.startsWith('[Forwarded]') && (
