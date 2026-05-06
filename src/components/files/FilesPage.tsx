@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { FileText, FileSpreadsheet, FileImage, Download, Search, ExternalLink, File, MessageSquare, Loader2 } from 'lucide-react';
+import { FileText, FileSpreadsheet, FileImage, Download, Search, ExternalLink, File, MessageSquare, Loader2, Video, Link as LinkIcon, Globe } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,12 +13,23 @@ import { format } from 'date-fns';
 const FilesPage: React.FC = () => {
   const { state, dispatch } = useAppContext();
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState<'all' | 'pdf' | 'image' | 'xlsx' | 'pptx'>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'docs' | 'media' | 'link'>('all');
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const filteredFiles = state.sharedFiles.filter(file => {
     const matchesSearch = file.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesFilter = activeFilter === 'all' || file.type === activeFilter;
+    
+    let matchesFilter = false;
+    if (activeFilter === 'all') {
+      matchesFilter = true;
+    } else if (activeFilter === 'docs') {
+      matchesFilter = ['pdf', 'xlsx', 'pptx', 'docx', 'document', 'txt'].includes(file.type);
+    } else if (activeFilter === 'media') {
+      matchesFilter = ['image', 'video'].includes(file.type);
+    } else if (activeFilter === 'link') {
+      matchesFilter = file.type === 'link';
+    }
+    
     return matchesSearch && matchesFilter;
   });
 
@@ -28,11 +39,17 @@ const FilesPage: React.FC = () => {
       case 'xlsx': return <FileSpreadsheet className="h-5 w-5 text-green-600" />;
       case 'pptx': return <File className="h-5 w-5 text-orange-500" />;
       case 'image': return <FileImage className="h-5 w-5 text-accent" />;
+      case 'video': return <Video className="h-5 w-5 text-primary" />;
+      case 'link': return <LinkIcon className="h-5 w-5 text-blue-500" />;
       default: return <FileText className="h-5 w-5 text-muted-foreground" />;
     }
   };
 
   const handleDownload = (file: any) => {
+    if (file.type === 'link') {
+      window.open(file.previewUrl || file.name, '_blank');
+      return;
+    }
     setDownloadingId(file.id);
     setTimeout(() => {
       setDownloadingId(null);
@@ -41,7 +58,6 @@ const FilesPage: React.FC = () => {
   };
 
   const handleGoToConversation = (conversationId: string) => {
-    // 1. Try to find if it's a group
     const group = state.groups.find(g => g.id === conversationId);
     if (group) {
       dispatch({ 
@@ -51,7 +67,6 @@ const FilesPage: React.FC = () => {
       return;
     }
     
-    // 2. Try to find if it's a DM
     const ids = conversationId.split('_');
     const otherUserId = ids.find(id => id !== state.currentUser?.id);
     const user = state.users.find(u => u.id === otherUserId);
@@ -69,14 +84,14 @@ const FilesPage: React.FC = () => {
       <div className="max-w-6xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-bold font-headline text-foreground tracking-tight">Shared Content Repository</h1>
-          <p className="text-muted-foreground mt-1 text-sm font-medium">Browse and manage all documents shared across your workspace conversations.</p>
+          <p className="text-muted-foreground mt-1 text-sm font-medium">Browse and manage all documents, media, and links shared across your workspace.</p>
         </div>
 
         <div className="bg-card p-4 rounded-2xl border border-border shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-center justify-between">
           <div className="relative w-full md:w-96">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input 
-              placeholder="Search files by name..." 
+              placeholder="Search shared assets..." 
               className="pl-10 border-none bg-muted/50 dark:bg-muted/20 rounded-xl h-11"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -90,31 +105,31 @@ const FilesPage: React.FC = () => {
               onClick={() => setActiveFilter('all')}
               className={cn("text-xs font-bold rounded-lg px-4 h-9", activeFilter === 'all' ? "bg-primary text-white" : "text-muted-foreground")}
             >
-              All Files
+              All Assets
             </Button>
             <Button 
-              variant={activeFilter === 'pdf' ? 'default' : 'ghost'} 
+              variant={activeFilter === 'docs' ? 'default' : 'ghost'} 
               size="sm" 
-              onClick={() => setActiveFilter('pdf')}
-              className={cn("text-xs font-bold rounded-lg px-4 h-9", activeFilter === 'pdf' ? "bg-primary text-white" : "text-muted-foreground")}
+              onClick={() => setActiveFilter('docs')}
+              className={cn("text-xs font-bold rounded-lg px-4 h-9", activeFilter === 'docs' ? "bg-primary text-white" : "text-muted-foreground")}
             >
-              PDFs
+              Documents
             </Button>
             <Button 
-              variant={activeFilter === 'image' ? 'default' : 'ghost'} 
+              variant={activeFilter === 'media' ? 'default' : 'ghost'} 
               size="sm" 
-              onClick={() => setActiveFilter('image')}
-              className={cn("text-xs font-bold rounded-lg px-4 h-9", activeFilter === 'image' ? "bg-primary text-white" : "text-muted-foreground")}
+              onClick={() => setActiveFilter('media')}
+              className={cn("text-xs font-bold rounded-lg px-4 h-9", activeFilter === 'media' ? "bg-primary text-white" : "text-muted-foreground")}
             >
-              Images
+              Media
             </Button>
             <Button 
-              variant={activeFilter === 'xlsx' ? 'default' : 'ghost'} 
+              variant={activeFilter === 'link' ? 'default' : 'ghost'} 
               size="sm" 
-              onClick={() => setActiveFilter('xlsx')}
-              className={cn("text-xs font-bold rounded-lg px-4 h-9", activeFilter === 'xlsx' ? "bg-primary text-white" : "text-muted-foreground")}
+              onClick={() => setActiveFilter('link')}
+              className={cn("text-xs font-bold rounded-lg px-4 h-9", activeFilter === 'link' ? "bg-primary text-white" : "text-muted-foreground")}
             >
-              Spreadsheets
+              Links
             </Button>
           </div>
         </div>
@@ -127,6 +142,22 @@ const FilesPage: React.FC = () => {
                   <img src={file.previewUrl} alt={file.name} className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500" />
                   <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                     <Button variant="secondary" size="icon" className="rounded-full shadow-lg h-10 w-10"><ExternalLink className="h-5 w-5" /></Button>
+                  </div>
+                </div>
+              ) : file.type === 'video' && file.previewUrl ? (
+                <div className="h-40 bg-black relative overflow-hidden cursor-pointer group" onClick={() => dispatch({ type: 'OPEN_GALLERY', payload: { items: [{ url: file.previewUrl, name: file.name, type: 'video', size: file.size }], index: 0 } })}>
+                  <video src={file.previewUrl} className="w-full h-full object-cover opacity-60" />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="h-12 w-12 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30 group-hover:scale-110 transition-transform">
+                      <div className="w-0 h-0 border-t-[8px] border-t-transparent border-l-[14px] border-l-white border-b-[8px] border-b-transparent ml-1" />
+                    </div>
+                  </div>
+                </div>
+              ) : file.type === 'link' ? (
+                <div className="h-40 bg-blue-50 dark:bg-blue-900/10 flex items-center justify-center relative">
+                   <div className="scale-[2.5] text-blue-500"><Globe className="h-5 w-5" /></div>
+                   <div className="absolute top-3 right-3">
+                    <Badge variant="outline" className="text-[10px] uppercase font-bold bg-white/80 dark:bg-black/20 backdrop-blur-sm border-blue-200 text-blue-600">LINK</Badge>
                   </div>
                 </div>
               ) : (
@@ -166,10 +197,13 @@ const FilesPage: React.FC = () => {
                       variant="default" 
                       size="sm" 
                       disabled={downloadingId === file.id}
-                      className="bg-primary hover:bg-primary/90 text-white h-9 w-9 p-0 rounded-xl shadow-lg shadow-primary/20"
+                      className={cn(
+                        "h-9 w-9 p-0 rounded-xl shadow-lg transition-all",
+                        file.type === 'link' ? "bg-blue-500 hover:bg-blue-600 shadow-blue-500/20" : "bg-primary hover:bg-primary/90 shadow-primary/20"
+                      )}
                       onClick={() => handleDownload(file)}
                     >
-                      {downloadingId === file.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                      {downloadingId === file.id ? <Loader2 className="h-4 w-4 animate-spin" /> : file.type === 'link' ? <ExternalLink className="h-4 w-4" /> : <Download className="h-4 w-4" />}
                     </Button>
                   </div>
                 </div>
@@ -182,8 +216,8 @@ const FilesPage: React.FC = () => {
               <div className="w-48 h-48 bg-muted rounded-full flex items-center justify-center mb-8 shadow-inner">
                  <Search className="h-20 w-20 text-muted-foreground opacity-20" />
               </div>
-              <h3 className="text-2xl font-bold font-headline text-foreground">No matching files found</h3>
-              <p className="text-muted-foreground max-w-sm mt-3 font-medium">We couldn't find any documents or media matching your search criteria. Try a different term or clear filters.</p>
+              <h3 className="text-2xl font-bold font-headline text-foreground">No matching {activeFilter === 'all' ? 'assets' : activeFilter} found</h3>
+              <p className="text-muted-foreground max-w-sm mt-3 font-medium">We couldn't find any content matching your search or filter. Try a different term or clear filters.</p>
               <Button variant="outline" className="mt-8 border-border h-11 px-8 rounded-xl font-bold" onClick={() => { setSearchQuery(''); setActiveFilter('all'); }}>Clear All Filters</Button>
             </div>
           )}
