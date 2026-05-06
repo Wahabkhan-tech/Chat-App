@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -127,7 +126,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
             <Ban className="h-3 w-3" />
             {message.deletedBy === 'admin' ? 'Message deleted by Admin' : isMe ? 'You deleted this message' : 'This message was deleted'}
           </div>
-          <div className="mt-1 px-1">
+          <div className="mt-1 px-1 flex items-center gap-2">
             <p className="text-[10px] text-muted-foreground font-medium">{format(new Date(message.timestamp), 'h:mm a')}</p>
           </div>
         </div>
@@ -138,11 +137,11 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
   const renderContent = () => {
     if (isEditing) {
       return (
-        <div className="space-y-2 min-w-[280px] p-1">
+        <div className="space-y-2 min-w-[280px] p-1 text-foreground">
           <Textarea 
             value={editText}
             onChange={(e) => setEditText(e.target.value)}
-            className="text-sm bg-primary/5 border-primary focus-visible:ring-0 min-h-[80px] rounded-xl"
+            className="text-sm bg-primary/5 border-primary focus-visible:ring-0 min-h-[80px] rounded-xl text-foreground"
             autoFocus
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSaveEdit(); }
@@ -215,7 +214,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
           )}>
             <Popover>
               <PopoverTrigger asChild>
-                <button className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-secondary"><SmilePlus className="h-4 w-4" /></button>
+                <button title="Emoji Reaction" className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-secondary"><SmilePlus className="h-4 w-4" /></button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-1.5 rounded-full flex gap-1.5 bg-card border shadow-2xl" side="top">
                 {EMOJIS.map(emoji => (
@@ -224,25 +223,39 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isFirstInGroup }
               </PopoverContent>
             </Popover>
 
-            <button onClick={() => dispatch({ type: 'SET_REPLYING_TO', payload: message })} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary"><Reply className="h-4 w-4" /></button>
-            <button onClick={() => dispatch({ type: 'SET_FORWARDING_MESSAGE', payload: message })} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary"><Forward className="h-4 w-4" /></button>
-
-            {(isMe || isAdmin) && (message.type === 'text' || message.content) && (
-              <button onClick={() => { setEditText(message.content); dispatch({ type: 'SET_EDITING_MESSAGE', payload: message.id }); }} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary"><Edit2 className="h-4 w-4" /></button>
-            )}
-
-            {(isMe || isAdmin) && (
-              <button onClick={() => dispatch({ type: 'SET_DELETE_CONFIRM', payload: message.id })} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+            {isMe && (
+              <button title="Edit Message" onClick={() => { setEditText(message.content); dispatch({ type: 'SET_EDITING_MESSAGE', payload: message.id }); }} className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-primary"><Edit2 className="h-4 w-4" /></button>
             )}
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground"><MoreHorizontal className="h-4 w-4" /></button>
+                <button title="More Actions" className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground"><MoreHorizontal className="h-4 w-4" /></button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align={isMe ? "end" : "start"} className="bg-card min-w-[180px] rounded-xl shadow-2xl z-[var(--z-dropdown)]">
-                <DropdownMenuItem className="gap-2 py-2.5 font-medium" onClick={() => { navigator.clipboard.writeText(message.content); dispatch({ type: 'ADD_TOAST', payload: { message: 'Copied to clipboard!', type: 'success' } }); }}><MoreHorizontal className="h-4 w-4" /> Copy Text</DropdownMenuItem>
+                <DropdownMenuItem className="gap-2 py-2.5 font-medium" onClick={() => dispatch({ type: 'SET_REPLYING_TO', payload: message })}>
+                  <Reply className="h-4 w-4 text-muted-foreground" /> Reply
+                </DropdownMenuItem>
+                <DropdownMenuItem className="gap-2 py-2.5 font-medium" onClick={() => dispatch({ type: 'SET_FORWARDING_MESSAGE', payload: message })}>
+                  <Forward className="h-4 w-4 text-muted-foreground" /> Forward
+                </DropdownMenuItem>
+                <DropdownMenuItem className="gap-2 py-2.5 font-medium" onClick={() => { navigator.clipboard.writeText(message.content); dispatch({ type: 'ADD_TOAST', payload: { message: 'Copied to clipboard!', type: 'success' } }); }}>
+                  <MoreHorizontal className="h-4 w-4 text-muted-foreground" /> Copy Text
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem className="gap-2 py-2.5 font-medium"><Pin className="h-4 w-4" /> Pin Message</DropdownMenuItem>
+                <DropdownMenuItem className="gap-2 py-2.5 font-medium">
+                  <Pin className="h-4 w-4 text-muted-foreground" /> Pin Message
+                </DropdownMenuItem>
+                {(isMe || isAdmin) && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem 
+                      className="gap-2 py-2.5 text-destructive font-medium focus:bg-destructive/10 cursor-pointer" 
+                      onClick={() => dispatch({ type: 'SET_DELETE_CONFIRM', payload: message.id })}
+                    >
+                      <Trash2 className="h-4 w-4" /> Delete
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -27,23 +26,9 @@ const ToastItem: React.FC<{ toast: any }> = ({ toast }) => {
   const [progress, setProgress] = useState(100);
 
   useEffect(() => {
+    // If there's an undo action, the toast is permanent until clicked or dismissed
     if (toast.onUndo) {
-      const duration = 5000;
-      const interval = 50;
-      const step = (interval / duration) * 100;
-      
-      const timer = setInterval(() => {
-        setProgress(prev => Math.max(0, prev - step));
-      }, interval);
-
-      const dismissTimer = setTimeout(() => {
-        dispatch({ type: 'REMOVE_TOAST', payload: toast.id });
-      }, duration);
-
-      return () => {
-        clearInterval(timer);
-        clearTimeout(dismissTimer);
-      };
+      return; // Do nothing, keep it persistent
     } else {
       const timer = setTimeout(() => {
         dispatch({ type: 'REMOVE_TOAST', payload: toast.id });
@@ -57,7 +42,7 @@ const ToastItem: React.FC<{ toast: any }> = ({ toast }) => {
       style={{ pointerEvents: 'all' }}
       className={cn(
         "bg-card text-card-foreground rounded-xl shadow-2xl border border-border px-4 py-3 flex flex-col gap-2 min-w-[300px] animate-in slide-in-from-right-full duration-300",
-        toast.onUndo && "border-primary/20"
+        toast.onUndo && "border-primary/40 bg-primary/5 ring-1 ring-primary/20"
       )}
     >
       <div className="flex items-center gap-3">
@@ -65,7 +50,10 @@ const ToastItem: React.FC<{ toast: any }> = ({ toast }) => {
         {toast.type === 'error' && <AlertCircle className="h-5 w-5 text-destructive" />}
         {toast.type === 'info' && <Info className="h-5 w-5 text-blue-500" />}
         
-        <p className="text-sm font-semibold flex-1">{toast.message}</p>
+        <div className="flex-1">
+          <p className="text-sm font-bold">{toast.message}</p>
+          {toast.onUndo && <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">You can restore this anytime</p>}
+        </div>
         
         {toast.onUndo && (
           <button 
@@ -73,9 +61,9 @@ const ToastItem: React.FC<{ toast: any }> = ({ toast }) => {
               toast.onUndo();
               dispatch({ type: 'REMOVE_TOAST', payload: toast.id });
             }}
-            className="flex items-center gap-1.5 px-3 py-1 bg-primary text-white rounded-lg text-xs font-bold hover:bg-primary/90 transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-bold hover:bg-primary/90 transition-all shadow-sm active:scale-95"
           >
-            <Undo2 className="h-3 w-3" /> Undo
+            <Undo2 className="h-3.5 w-3.5" /> Undo
           </button>
         )}
 
@@ -83,13 +71,9 @@ const ToastItem: React.FC<{ toast: any }> = ({ toast }) => {
           onClick={() => dispatch({ type: 'REMOVE_TOAST', payload: toast.id })}
           className="p-1 hover:bg-muted rounded-full text-muted-foreground transition-colors"
         >
-          <X className="h-3 w-3" />
+          <X className="h-4 w-4" />
         </button>
       </div>
-
-      {toast.onUndo && (
-        <Progress value={progress} className="h-1 bg-primary/10" />
-      )}
     </div>
   );
 };
